@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Какие наши файлы можно отдавать другим приложениям (открыть PDF, видео и т. п.) -->
+<paths>
+    <files-path name="attachments" path="attachments/" />
+    <cache-path name="cache" path="." />
+</paths>

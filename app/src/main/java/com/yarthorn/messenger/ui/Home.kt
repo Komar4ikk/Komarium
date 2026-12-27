@@ -1,0 +1,88 @@
+package com.yarthorn.messenger.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yarthorn.messenger.data.XmppClient
+import com.yarthorn.messenger.ui.chats.ChatsTab
+import com.yarthorn.messenger.ui.chats.UnreadBadge
+import com.yarthorn.messenger.ui.components.Glyph
+import com.yarthorn.messenger.ui.components.Ico
+import com.yarthorn.messenger.ui.contacts.CallsTab
+import com.yarthorn.messenger.ui.contacts.ContactsTab
+import com.yarthorn.messenger.ui.i18n.t
+import com.yarthorn.messenger.ui.settings.SettingsTab
+import com.yarthorn.messenger.ui.theme.Tg
+
+enum class Tab(val title: String, val ico: Ico) {
+    CHATS("Чаты", Ico.CHATS), CONTACTS("Контакты", Ico.PEOPLE), CALLS("Звонки", Ico.PHONE), SETTINGS("Настройки", Ico.GEAR)
+}
+
+/** Главный экран: четыре вкладки снизу. [open] - перейти на другой экран по маршруту из MainActivity. */
+@Composable
+fun HomeScreen(open: (route: String) -> Unit, onOpenChat: (String) -> Unit, onOpenMessage: (String, Long) -> Unit, start: Tab = Tab.CHATS) {
+    val c = Tg.colors
+    var tab by rememberSaveable { mutableStateOf(start) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val saved = rememberSaveableStateHolder()
+    // «Назад» с любой вкладки ведёт к чатам, и только оттуда - из приложения
+    BackHandler(enabled = tab != Tab.CHATS && !searching) { tab = Tab.CHATS }
+    Column(Modifier.fillMaxSize().background(c.base)) {
+        Box(Modifier.weight(1f)) {
+            saved.SaveableStateProvider(tab) {
+                when (tab) {
+                    Tab.CHATS -> ChatsTab(searching, { searching = it }, open, onOpenChat, onOpenMessage)
+                    Tab.CONTACTS -> ContactsTab(searching, { searching = it }, onOpenChat)
+                    Tab.CALLS -> CallsTab()
+                    Tab.SETTINGS -> SettingsTab(open)
+                }
+            }
+        }
+        if (!searching) BottomTabs(tab) { tab = it }
+    }
+}
+
+@Composable
+private fun BottomTabs(current: Tab, onPick: (Tab) -> Unit) {
+    val c = Tg.colors
+    val unread = XmppClient.chats.count { it.unread > 0 && !it.muted && !it.archived }
+    Row(Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(top = 8.dp, bottom = 8.dp, start = 6.dp, end = 6.dp)) {
+        Tab.entries.forEach { tab ->
+            val on = tab == current
+            Column(
+                Modifier.weight(1f)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onPick(tab) }
+                    .semantics { selected = on },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    Box(Modifier.size(60.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) c.pill else Color.Transparent), contentAlignment = Alignment.Center) {
+                        Glyph(tab.ico, 22.dp, if (on) c.accent else c.sub)
+                    }
+                    if (tab == Tab.CHATS && unread > 0) UnreadBadge(unread, muted = false, Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-3).dp), small = true)
+                }
+                Text(
+                    t(tab.title), color = if (on) c.textPrimary else c.sub, fontSize = 12.5.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}

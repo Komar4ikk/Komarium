@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Значок для строки уведомлений. Создаётся tools/logo/make.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M150,150 C290,200 410,285 486,410 L486,640 L436,620 C390,440 290,290 150,150 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M590,622 C680,596 762,520 826,404 C822,590 732,722 590,770 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M874,130 C700,190 550,285 486,410 C450,470 436,520 436,580 L436,894 L598,800 L598,570 C598,420 690,262 874,130 Z" />
+</vector>
