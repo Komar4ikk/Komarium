@@ -9,10 +9,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yarthorn.messenger.data.Updates
 import com.yarthorn.messenger.data.XmppClient
 import com.yarthorn.messenger.ui.components.*
 import com.yarthorn.messenger.ui.i18n.t
@@ -24,6 +26,7 @@ fun AboutScreen(onBack: () -> Unit) {
     val c = Tg.colors
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val uri = LocalUriHandler.current
     var licenses by remember { mutableStateOf(false) }
     var protocols by remember { mutableStateOf(false) }
     val version = remember {
@@ -39,6 +42,13 @@ fun AboutScreen(onBack: () -> Unit) {
             Wordmark(32.dp, Modifier.padding(top = 14.dp))
             Text(t("Версия %s", version), color = c.sub, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
         }
+        Card {
+            val fresh = Updates.found
+            if (fresh != null) MenuRow(Ico.SAVE, t("Скачать версию %s", fresh), t("Откроется страница выпуска. Установите поверх, переписка останется."), color = c.accent, onClick = { runCatching { uri.openUri(Updates.url) } })
+            else MenuRow(Ico.SWAP, if (Updates.checking) t("Проверяю…") else t("Проверить обновления"), Updates.note, onClick = { Updates.check() })
+            SwitchRow(Ico.CLOCK, t("Проверять раз в день"), Updates.auto) { Updates.updateAuto(it) }
+        }
+        Hint(t("Проверка идёт через GitHub, он видит ваш IP. Больше ничего не отправляется."))
         Card {
             MenuRow(Ico.LOCK, t("Сквозное шифрование"), t("OMEMO для сообщений и файлов, как в Conversations; для звонков DTLS-SRTP"), onClick = null)
             MenuRow(Ico.PHONE, t("Звонки"), t("Аудио и видео, демонстрация экрана, Bluetooth, звонки на экране блокировки"), onClick = null)
@@ -65,7 +75,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text(license, color = c.sub, fontSize = 13.5.sp)
             }
         }
-        Text(t("Приложение для личного пользования. Из-за libsignal распространяется под лицензией GPLv3."), color = c.sub, fontSize = 13.5.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+        Text(t("Yarthorn распространяется под лицензией GPLv3. Код открыт: github.com/yarthorn"), color = c.sub, fontSize = 13.5.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

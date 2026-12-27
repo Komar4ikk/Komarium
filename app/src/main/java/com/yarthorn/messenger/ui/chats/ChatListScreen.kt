@@ -30,6 +30,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.yarthorn.messenger.data.AppSettings
 import com.yarthorn.messenger.data.Chat
 import com.yarthorn.messenger.data.ConnState
+import com.yarthorn.messenger.data.Updates
 import com.yarthorn.messenger.data.XmppClient
 import com.yarthorn.messenger.ui.components.*
 import com.yarthorn.messenger.ui.groups.JoinGroupDialog
@@ -91,6 +93,7 @@ fun ChatsTab(searching: Boolean, onSearching: (Boolean) -> Unit, open: (String) 
             if (withFilters) Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Filter.entries.forEach { f -> Chip(t(f.title), f == filter) { filter = f } }
             }
+            Updates.banner?.let { UpdateBanner(it) }
             Box(Modifier.weight(1f).fillMaxWidth().panel()) {
                 when {
                     chats.isEmpty() && archived.isEmpty() -> EmptyNote(
@@ -112,6 +115,22 @@ fun ChatsTab(searching: Boolean, onSearching: (Boolean) -> Unit, open: (String) 
     }
     if (newChat) NewChatDialog({ newChat = false }) { newChat = false; onOpenChat(it) }
     if (joining) JoinGroupDialog({ joining = false }) { joining = false; onOpenChat(it) }
+}
+
+/** «Вышла версия 1.1.0»: нажатие открывает страницу выпуска, крестик убирает полоску до следующей версии. */
+@Composable
+private fun UpdateBanner(version: String) {
+    val c = Tg.colors
+    val uri = LocalUriHandler.current
+    Row(
+        Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.pill)
+            .clickable { runCatching { uri.openUri(Updates.url) } }.padding(start = 17.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph(Ico.SAVE, 20.dp, c.accent)
+        Text(t("Вышла версия %s. Скачать", version), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 14.dp))
+        IconBtn(Ico.CLOSE, t("Скрыть"), tint = c.accent, icon = 18.dp) { Updates.hide() }
+    }
 }
 
 /** Строка поиска в списке чатов. Пока нет связи, говорит об этом. */

@@ -3,11 +3,11 @@
   <Project>
     <name>Yarthorn</name>
     <created>2026-11-07</created>
-    <shortdesc xml:lang="en">Private XMPP messenger for Android and Windows</shortdesc>
-    <shortdesc xml:lang="uk">Приватний XMPP-месенджер для Android і Windows</shortdesc>
-    <shortdesc xml:lang="ru">Приватный XMPP-мессенджер для Android и Windows</shortdesc>
+    <shortdesc xml:lang="en">Private XMPP messenger for Android, Windows and Linux</shortdesc>
+    <shortdesc xml:lang="uk">Приватний XMPP-месенджер для Android, Windows і Linux</shortdesc>
+    <shortdesc xml:lang="ru">Приватный XMPP-мессенджер для Android, Windows и Linux</shortdesc>
     <description xml:lang="en">Messenger for any XMPP server with OMEMO encryption in chats, groups and files, audio and video calls and one look on the phone and on the computer. Moves history and keys in from Conversations (Android) and Gajim (Windows).</description>
-    <homepage rdf:resource="https://github.com/yarthorn"/>
+    <homepage rdf:resource="https://yarthorn.github.io/"/>
     <download-page rdf:resource="https://github.com/yarthorn"/>
     <bug-database rdf:resource="https://github.com/yarthorn/android/issues"/>
     <license rdf:resource="https://www.gnu.org/licenses/gpl-3.0.html"/>
@@ -20,6 +20,7 @@
     <programming-language>Kotlin</programming-language>
     <os>Android</os>
     <os>Windows</os>
+    <os>Linux</os>
     <category rdf:resource="https://linkmauve.fr/ns/xmpp-doap#category-client"/>
     <repository>
       <GitRepository>
@@ -193,6 +194,13 @@
     </implements>
     <implements>
       <xmpp:SupportedXep>
+        <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0245.html"/>
+        <xmpp:status>complete</xmpp:status>
+        <xmpp:since>1.1.0</xmpp:since>
+      </xmpp:SupportedXep>
+    </implements>
+    <implements>
+      <xmpp:SupportedXep>
         <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0249.html"/>
         <xmpp:status>complete</xmpp:status>
         <xmpp:since>1.0.0</xmpp:since>
@@ -279,6 +287,13 @@
     </implements>
     <implements>
       <xmpp:SupportedXep>
+        <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0352.html"/>
+        <xmpp:status>complete</xmpp:status>
+        <xmpp:since>1.1.0</xmpp:since>
+      </xmpp:SupportedXep>
+    </implements>
+    <implements>
+      <xmpp:SupportedXep>
         <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0353.html"/>
         <xmpp:status>complete</xmpp:status>
         <xmpp:since>1.0.0</xmpp:since>
@@ -297,6 +312,13 @@
         <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0363.html"/>
         <xmpp:status>complete</xmpp:status>
         <xmpp:since>1.0.0</xmpp:since>
+      </xmpp:SupportedXep>
+    </implements>
+    <implements>
+      <xmpp:SupportedXep>
+        <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0368.html"/>
+        <xmpp:status>complete</xmpp:status>
+        <xmpp:since>1.1.0</xmpp:since>
       </xmpp:SupportedXep>
     </implements>
     <implements>

@@ -150,7 +150,7 @@ object CallManager {
 
     private fun publish(c: Call?) {
         cur = c
-        main.post { call = c }
+        main.post { call = c; XmppClient.updateClientState() }
     }
 
     private fun toast(text: String) = main.post { Toast.makeText(appContext, com.yarthorn.messenger.ui.i18n.tDyn(text), Toast.LENGTH_SHORT).show() }

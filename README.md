@@ -58,7 +58,7 @@ The app is new. Things to keep in mind:
 <tr><td valign="top" nowrap><b>New keys</b></td><td>A contact's new device is trusted automatically. Fingerprints are in the profile, compare them if it matters.</td></tr>
 <tr><td valign="top" nowrap><b>No keys</b></td><td>If a contact has no OMEMO keys, the message goes out unencrypted. A closed lock on a message means it was encrypted.</td></tr>
 <tr><td valign="top" nowrap><b>Strangers</b></td><td>Contact requests are accepted automatically, there is no blocking yet.</td></tr>
-<tr><td valign="top" nowrap><b>Your IP</b></td><td>Calls are direct, so the other side can see it. Link previews show it to the site, you can turn them off. If your server has no STUN, Google's public one is used.</td></tr>
+<tr><td valign="top" nowrap><b>Your IP</b></td><td>Calls are direct, so the other side can see it. Link previews show it to the site, you can turn them off. If your server has no STUN, Google's public one is used. The daily check for a new version goes to GitHub, you can turn it off in Settings, About.</td></tr>
 <tr><td valign="top" nowrap><b>The server</b></td><td>It still sees who you talk to and when.</td></tr>
 </table>
 

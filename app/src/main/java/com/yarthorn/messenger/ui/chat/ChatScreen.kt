@@ -1114,6 +1114,7 @@ private fun MessageBubble(
                         file != null -> FileContent(m)
                         else -> TextWithMeta(
                             text = m.text,
+                            who = if (out) XmppClient.selfName else m.sender ?: peerName,
                             textColor = if (out) c.bubbleOutText else c.bubbleInText,
                             linkColor = if (out && c.isDark) c.timeOut else c.accent,
                             nicks = mentionNicks,
@@ -1344,6 +1345,8 @@ internal fun MessageMeta(m: Message, onImage: Boolean = false) {
 @Composable
 private fun TextWithMeta(
     text: String,
+    /** Кто написал - для «/me». */
+    who: String,
     textColor: Color,
     linkColor: Color = textColor,
     nicks: List<String> = emptyList(),
@@ -1354,12 +1357,12 @@ private fun TextWithMeta(
     val revealed = remember(text) { mutableStateListOf<Int>() }
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    val linked = remember(text, linkColor, nicks, revealed.toList()) {
+    val linked = remember(text, who, linkColor, nicks, revealed.toList()) {
         val copyCode = { code: String ->
             clipboard.setText(AnnotatedString(code))
             if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, t("Код скопирован"), Toast.LENGTH_SHORT).show()
         }
-        richText(text, textColor, linkColor, nicks, revealed.toSet(), copyCode) { id -> if (id !in revealed) revealed.add(id) }
+        messageText(text, who, textColor, linkColor, nicks, revealed.toSet(), copyCode) { id -> if (id !in revealed) revealed.add(id) }
     }
     Layout(
         content = {

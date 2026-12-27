@@ -39,6 +39,8 @@ import com.yarthorn.messenger.Notifier
 import com.yarthorn.messenger.data.db.AppDatabase
 import com.yarthorn.messenger.data.db.ChatEntity
 import com.yarthorn.messenger.data.db.MessageEntity
+import com.yarthorn.messenger.ui.chat.isMeCommand
+import com.yarthorn.messenger.ui.chat.meText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -174,7 +176,17 @@ object XmppClient {
             field = value
             if (value && !AppLock.locked) onScreenShown()
             if (value) wakeConnection("app opened")
+            if (value && hasAccount) Updates.checkDaily()
+            updateClientState()
         }
+
+    /** Что сервер знает о нас (XEP-0352): приложение на экране или идёт звонок. */
+    private val clientActive: Boolean get() = appVisible || CallManager.call != null
+
+    fun updateClientState() {
+        val conn = connection ?: return
+        io.launch { tellClientState(conn, clientActive) }
+    }
 
     /** Приложение реально видно (на экране и не заблокировано). */
     private val screenVisible: Boolean get() = appVisible && !AppLock.locked
@@ -226,6 +238,14 @@ object XmppClient {
         }
         myName = prefs.getString("myName", null) ?: jid?.substringBefore('@').orEmpty()
         myAvatar = prefs.getString("myAvatar", null)?.takeIf { File(it).exists() }
+        val options = appContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        Updates.init(
+            version = runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty(),
+            repo = "yarthorn/android",
+            read = { options.getString(it, null) },
+            write = { key, value -> options.edit().putString(key, value).apply() },
+            onMain = { onMain(it) },
+        )
         loadScheduled()
         startScheduler()
         // Сначала показываем то, что уже есть в базе, потом подключаемся.
@@ -323,12 +343,15 @@ object XmppClient {
     }
 
     private fun connect(jid: String, password: String) {
+        DirectTls.install()
+        val sockets = DirectTls.Sockets(JidCreate.bareFrom(jid).domain.toString())
         val config = XMPPTCPConnectionConfiguration.builder()
             .setXmppAddressAndPassword(jid, password)
             .setResource(deviceResource())
             .setSendPresence(true)
+            .setSocketFactory(sockets)
             .build()
-        val conn = XMPPTCPConnection(config)
+        val conn = DirectTls.Connection(config, sockets)
         // XEP-0198: сервер подтверждает доставку и после короткого обрыва досылает недошедшее
         conn.setUseStreamManagement(true)
         conn.setUseStreamManagementResumption(true)
@@ -427,6 +450,7 @@ object XmppClient {
         conn.addConnectionListener(object : ConnectionListener {
             override fun authenticated(connection: XMPPConnection, resumed: Boolean) {
                 onMain { state = ConnState.ONLINE }
+                io.launch { tellClientState(connection, clientActive) }
                 // первый вход обрабатываем в connect() (после запуска OMEMO), здесь - переподключения
                 if (connection !== conn) return
                 io.launch {
@@ -1815,7 +1839,7 @@ object XmppClient {
             val i = chats.indexOfFirst { it.id == chatId }
             if (i < 0) return@onMain
             chats[i] = chats[i].copy(
-                lastMessage = last?.toModel()?.let { chatPreview(it, chats[i].isGroup) } ?: "",
+                lastMessage = last?.toModel()?.let { chatPreview(it, chats[i].isGroup, chats[i].contact.name) } ?: "",
                 lastOutgoing = last?.outgoing ?: false,
                 lastRead = last?.status == MessageStatus.READ.ordinal,
             )
@@ -1849,7 +1873,7 @@ object XmppClient {
         val newest = m.timestamp >= base.sortKey
         if (newest) {
             updated = updated.copy(
-                lastMessage = chatPreview(m, base.isGroup),
+                lastMessage = chatPreview(m, base.isGroup, base.contact.name),
                 lastOutgoing = m.outgoing,
                 lastRead = m.status == MessageStatus.READ,
                 sortKey = m.timestamp,
@@ -1867,7 +1891,7 @@ object XmppClient {
         if (mentioned && countAsUnread) mentions[peer] = true
 
         if (notify && countAsUnread && !screenVisible && (!updated.muted || mentioned)) {
-            Notifier.showMessage(appContext, peer, updated.contact.name, chatPreview(m, updated.isGroup))
+            Notifier.showMessage(appContext, peer, updated.contact.name, chatPreview(m, updated.isGroup, updated.contact.name))
         }
     }
 
@@ -1903,10 +1927,15 @@ object XmppClient {
         }
     }
 
+    /** Как назвать себя в «/me». */
+    val selfName: String get() = myName.ifBlank { myJid.substringBefore('@') }
+
     /** Текст для списка чатов: в группе - «Имя: текст». */
-    private fun chatPreview(m: Message, group: Boolean): String {
+    private fun chatPreview(m: Message, group: Boolean, peerName: String): String {
         // *жирный* и т. п. - в списке чатов без значков
         val p = if (m.file == null && !m.isCall) runCatching { com.yarthorn.messenger.ui.chat.stripStyling(m.preview) }.getOrDefault(m.preview) else m.preview
+        // «/me ушёл» (XEP-0245): имя уже внутри текста
+        if (m.file == null && !m.isCall && isMeCommand(p)) return meText(p, if (m.outgoing) selfName else m.sender ?: peerName)
         return if (group && !m.outgoing && !m.sender.isNullOrEmpty() && !m.isCall) "${m.sender}: $p" else p
     }
 
@@ -3312,7 +3341,7 @@ object XmppClient {
                     s?.name ?: jid.substringBefore('@'),
                     avatar = s?.avatarHash?.let { avatarFile(it) }?.takeIf { it.exists() }?.absolutePath,
                 ),
-                lastMessage = m?.toModel()?.let { chatPreview(it, s?.isGroup == true) } ?: "",
+                lastMessage = m?.toModel()?.let { chatPreview(it, s?.isGroup == true, s?.name ?: jid.substringBefore('@')) } ?: "",
                 unread = s?.unread ?: 0,
                 lastOutgoing = m?.outgoing ?: false,
                 lastRead = m?.status == MessageStatus.READ.ordinal,
