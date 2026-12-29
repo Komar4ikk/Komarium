@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 /** Контакты, которых можно позвать в группу. */
 private fun inviteCandidates(exclude: Set<String> = emptySet()): List<Chat> =
     XmppClient.chats
-        .filter { !it.isGroup && it.id != XmppClient.myJid && it.id.contains('@') && it.id !in exclude }
+        .filter { !it.isGroup && !it.request && it.id != XmppClient.myJid && it.id.contains('@') && it.id !in exclude }
         .sortedBy { it.contact.name.lowercase() }
 
 /** Строка контакта с отметкой. */

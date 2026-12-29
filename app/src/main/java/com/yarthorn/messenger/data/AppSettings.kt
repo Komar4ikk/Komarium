@@ -94,6 +94,25 @@ object AppSettings {
         return next
     }
 
+    /** Чаты, где человек разрешил писать без шифрования, пока у собеседника нет ключей. */
+    private var plainOkTick by mutableIntStateOf(0)
+
+    fun plainOk(chatId: String): Boolean {
+        @Suppress("UNUSED_VARIABLE") val tick = plainOkTick // подписка на изменения
+        return ::prefs.isInitialized && prefs.getBoolean("plainOk_$chatId", false)
+    }
+
+    fun setPlainOk(chatId: String, on: Boolean) {
+        if (plainOk(chatId) == on) return
+        prefs.edit().apply { if (on) putBoolean("plainOk_$chatId", true) else remove("plainOk_$chatId") }.apply()
+        plainOkTick++
+    }
+
+    fun clearPlainOk() {
+        prefs.edit().apply { prefs.all.keys.filter { it.startsWith("plainOk_") }.forEach { remove(it) } }.apply()
+        plainOkTick++
+    }
+
     /** Уже спрашивали про звонки на экране блокировки (чтобы не надоедать). */
     val lockCallsAsked: Boolean get() = prefs.getBoolean("lockCallsAsked", false)
 
@@ -171,7 +190,7 @@ object AppSettings {
     }
 
     private fun read() {
-        chatSounds.clear(); chatSoundsTick++
+        chatSounds.clear(); chatSoundsTick++; plainOkTick++
         passcodeSet = prefs.getString("passcodeHash", null) != null
         biometricUnlock = prefs.getBoolean("biometric", true)
         autoLockMs = prefs.getLong("autoLockMs", 0L)

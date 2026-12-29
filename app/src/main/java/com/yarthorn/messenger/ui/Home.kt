@@ -62,7 +62,7 @@ fun HomeScreen(open: (route: String) -> Unit, onOpenChat: (String) -> Unit, onOp
 @Composable
 private fun BottomTabs(current: Tab, onPick: (Tab) -> Unit) {
     val c = Tg.colors
-    val unread = XmppClient.chats.count { it.unread > 0 && !it.muted && !it.archived }
+    val unread = XmppClient.chats.count { it.unread > 0 && !it.muted && !it.archived && !it.request }
     Row(Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(top = 8.dp, bottom = 8.dp, start = 6.dp, end = 6.dp)) {
         Tab.entries.forEach { tab ->
             val on = tab == current

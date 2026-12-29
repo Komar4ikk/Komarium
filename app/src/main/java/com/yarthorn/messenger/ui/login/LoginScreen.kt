@@ -110,6 +110,17 @@ fun LoginScreen() {
         if (localError == null) XmppClient.login(jid, password)
     }
 
+    var signingUp by rememberSaveable { mutableStateOf(false) }
+    if (signingUp) {
+        SignUpScreen({ signingUp = false }) { address, pass ->
+            jid = address
+            password = pass
+            signingUp = false
+            submit()
+        }
+        return
+    }
+
     val keyboardOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
     Column(Modifier.fillMaxSize().background(c.base).statusBarsPadding().imePadding()) {
         Segments(
@@ -141,7 +152,10 @@ fun LoginScreen() {
             WideButton(t("Войти"), busy = connecting) { submit() }
             Spacer(Modifier.height(6.dp))
             if (restoring != null) Text(tDyn(restoring), color = c.sub, fontSize = 14.sp, modifier = Modifier.padding(10.dp))
-            else LinkText(t("Восстановить из резервной копии"), enabled = !connecting) { pickBackup.launch(arrayOf("*/*")) }
+            else {
+                LinkText(t("Создать аккаунт"), enabled = !connecting) { localError = null; signingUp = true }
+                LinkText(t("Восстановить из резервной копии"), enabled = !connecting) { pickBackup.launch(arrayOf("*/*")) }
+            }
         }
     }
     backup?.let { (uri, h) ->

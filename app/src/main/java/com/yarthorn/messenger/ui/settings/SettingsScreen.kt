@@ -159,7 +159,7 @@ fun NotifyScreen(onBack: () -> Unit) {
 
 /** «Код-пароль и защита». */
 @Composable
-fun SecurityScreen(onBack: () -> Unit, onSetPasscode: () -> Unit) {
+fun SecurityScreen(onBack: () -> Unit, onSetPasscode: () -> Unit, onBlocked: () -> Unit = {}) {
     val context: Context = LocalContext.current
     val activity = context as? FragmentActivity
     var note by remember { mutableStateOf<String?>(null) }
@@ -187,6 +187,7 @@ fun SecurityScreen(onBack: () -> Unit, onSetPasscode: () -> Unit) {
         }
         Card { SwitchRow(Ico.LINK, t("Превью ссылок"), AppSettings.linkPreviews) { AppSettings.updateLinkPreviews(it) } }
         Hint(t("Для превью телефон сам открывает ссылку, и сайт видит ваш IP."))
+        Card { MenuRow(Ico.BAN, t("Заблокированные"), value = com.yarthorn.messenger.data.Blocked.list.size.takeIf { it > 0 }?.toString(), arrow = true, onClick = onBlocked) }
         if (key != null) Card { KeyRow(t("Отпечаток этого устройства"), key) }
     }
 }

@@ -10,7 +10,7 @@
 
 ---
 
-Yarthorn is a messenger for XMPP. Pick any server, or run your own, sign in and write to people on other servers, the way e-mail works. No phone number and no Yarthorn account: your server is the only one you deal with.
+Yarthorn is a messenger for XMPP. Create an account right in the app, or sign in with one you have, and write to people on other servers, the way e-mail works. No phone number and no Yarthorn account: your server is the only one you deal with.
 
 <table>
 <tr>
@@ -43,6 +43,10 @@ One password-protected file with messages and keys. Opens on a new phone and in 
 
 Voice messages and round videos. Stickers, reactions, replies, editing. Scheduled messages. Search in one chat or in all of them. History from the server and several devices on one account. App lock with a code or a fingerprint. English, Ukrainian, Russian.
 
+### Strangers
+
+Messages, calls and group invitations from people you don't know go to Requests. Until you accept, they can't see if you are online or have read the message, and their calls don't ring. Blocking works on all your devices.
+
 ### Coming from Conversations?
 
 Make a backup there, choose "Restore from backup" on the Yarthorn sign-in screen and open the `.ceb` file. Messages, groups and encryption keys move over. There is a way back too, in Settings, Backup.
@@ -55,10 +59,9 @@ The app is new. Things to keep in mind:
 
 <table>
 <tr><td valign="top" nowrap><b>Audit</b></td><td>Nobody has checked the code independently.</td></tr>
-<tr><td valign="top" nowrap><b>New keys</b></td><td>A contact's new device is trusted automatically. Fingerprints are in the profile, compare them if it matters.</td></tr>
-<tr><td valign="top" nowrap><b>No keys</b></td><td>If a contact has no OMEMO keys, the message goes out unencrypted. A closed lock on a message means it was encrypted.</td></tr>
-<tr><td valign="top" nowrap><b>Strangers</b></td><td>Contact requests are accepted automatically, there is no blocking yet.</td></tr>
-<tr><td valign="top" nowrap><b>Your IP</b></td><td>Calls are direct, so the other side can see it. Link previews show it to the site, you can turn them off. If your server has no STUN, Google's public one is used. The daily check for a new version goes to GitHub, you can turn it off in Settings, About.</td></tr>
+<tr><td valign="top" nowrap><b>New keys</b></td><td>You see a notice when a contact gets a new device, but messages are not held back. Fingerprints are in the profile, compare them if it matters. A new device on your own account is not announced yet.</td></tr>
+<tr><td valign="top" nowrap><b>No keys</b></td><td>If a contact has no OMEMO keys, your messages wait until you allow plain text in that chat. A closed lock on a message means it was encrypted.</td></tr>
+<tr><td valign="top" nowrap><b>Your IP</b></td><td>Calls are direct, so the other side can see it. Link previews show it to the site, you can turn them off. If your server has no STUN, Google's public one is used. The daily check for a new version goes to GitHub, you can turn it off in Settings, About. The sign-up form loads its server list from yarthorn.github.io, also on GitHub.</td></tr>
 <tr><td valign="top" nowrap><b>The server</b></td><td>It still sees who you talk to and when.</td></tr>
 </table>
 

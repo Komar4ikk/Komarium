@@ -75,9 +75,9 @@ fun SearchResults(
 ) {
     val c = Tg.colors
     val q = query.trim()
-    val chatHits = if (q.isEmpty()) XmppClient.chats.toList()
+    val chatHits = if (q.isEmpty()) XmppClient.chats.filter { !it.request }
     else XmppClient.chats.filter {
-        it.contact.name.contains(q, ignoreCase = true) || it.contact.jid.contains(q, ignoreCase = true)
+        !it.request && (it.contact.name.contains(q, ignoreCase = true) || it.contact.jid.contains(q, ignoreCase = true))
     }
 
     var messageHits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
