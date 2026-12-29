@@ -128,6 +128,15 @@ object AppSettings {
     var accent by mutableStateOf(0L)
         private set
 
+    /** Чистый чёрный фон в тёмной теме: на AMOLED такие точки не светятся. */
+    var amoled by mutableStateOf(false)
+        private set
+
+    fun updateAmoled(on: Boolean) {
+        amoled = on
+        prefs.edit().putBoolean("amoled", on).apply()
+    }
+
     /** Обои чата: default / color:ARGB / grad:ARGB,ARGB / image (files/wallpaper.jpg). */
     var wallpaper by mutableStateOf("default")
         private set
@@ -200,6 +209,7 @@ object AppSettings {
         channelVersion = prefs.getInt("channelVersion", 0)
         darkTheme = if (prefs.contains("dark")) prefs.getBoolean("dark", false) else null
         accent = prefs.getLong("accent", 0L)
+        amoled = prefs.getBoolean("amoled", false)
         wallpaper = prefs.getString("wallpaper", "default") ?: "default"
         language = prefs.getString("language", null) ?: "system"
         linkPreviews = prefs.getBoolean("linkPreviews", true)

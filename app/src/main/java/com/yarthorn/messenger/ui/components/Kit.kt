@@ -203,7 +203,7 @@ val fieldColor: Color @Composable get() = LocalField.current.takeOrElse { Tg.col
 /** Карточка: несколько строк одним блоком. */
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Tg.colors.surface).padding(vertical = 6.dp), content = content)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Tg.colors.card).padding(vertical = 6.dp), content = content)
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, inset: Dp = 18.dp) =
@@ -321,7 +321,7 @@ fun Field(
 
 /** Переключатель из нескольких слов. */
 @Composable
-fun <T> Segments(items: List<Pair<T, String>>, current: T, modifier: Modifier = Modifier, fill: Color = Tg.colors.surface, onPick: (T) -> Unit) {
+fun <T> Segments(items: List<Pair<T, String>>, current: T, modifier: Modifier = Modifier, fill: Color = Tg.colors.card, onPick: (T) -> Unit) {
     val c = Tg.colors
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(fill).padding(4.dp)) {
         items.forEach { (v, name) ->
@@ -422,7 +422,7 @@ fun MenuItem(ico: Ico?, title: String, color: Color = Tg.colors.textPrimary, sla
 /** Поиск в строке: круглое поле на сером фоне. */
 @Composable
 fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String = t("Поиск")) =
-    Field(value, onChange, hint, modifier, Ico.SEARCH, round = 25.dp, fill = Tg.colors.surface) {
+    Field(value, onChange, hint, modifier, Ico.SEARCH, round = 25.dp, fill = Tg.colors.card) {
         if (value.isNotEmpty()) IconBtn(Ico.CLOSE, t("Очистить"), tint = Tg.colors.sub, size = 40.dp, icon = 18.dp) { onChange("") }
     }
 

@@ -278,7 +278,7 @@ private fun Controls(c: CallManager.Call, video: Boolean, cameraOn: Boolean, onV
     }
     Row(
         Modifier.systemBarsPadding().padding(horizontal = 12.dp, vertical = 20.dp).fillMaxWidth()
-            .background(if (onVideo) Color(0xB3141517) else Tg.colors.surface, RoundedCornerShape(26.dp)).padding(horizontal = 4.dp, vertical = 14.dp),
+            .background(if (onVideo) Color(0xB3141517) else Tg.colors.card, RoundedCornerShape(26.dp)).padding(horizontal = 4.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top,
     ) {
         val each = Modifier.weight(1f)
@@ -338,7 +338,7 @@ private fun CallButton(ico: Ico, label: String, look: Look, onVideo: Boolean, mo
     }
     val tint = when (look) {
         Look.RED, Look.GREEN -> Color.White
-        Look.ON -> if (onVideo) Color(0xFF15171A) else c.surface
+        Look.ON -> if (onVideo) Color(0xFF15171A) else c.card
         Look.QUIET -> if (onVideo) Color.White else c.accent
     }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {

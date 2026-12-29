@@ -56,6 +56,9 @@ data class TgColors(
     val warnBg: Color,
     val warnText: Color,
 ) {
+    /** Карточки и поля на фоне экрана. На чёрном фоне чёрная карточка пропала бы. */
+    val card: Color get() = if (surface == Color.Black) this.field else surface
+
     // прежние имена: ими пользуются экраны, написанные до нового вида
     val background: Color get() = base
     val textSecondary: Color get() = sub
@@ -141,6 +144,11 @@ fun buildColors(dark: Boolean, accent: Long): TgColors {
     )
 }
 
+/** Чёрный фон для AMOLED: цвета те же, меняются только подложки. */
+fun TgColors.black(): TgColors = if (!isDark) this else copy(
+    base = Color.Black, surface = Color.Black, field = Color(0xFF17191B), up = Color(0xFF1B1D20), divider = Color(0xFF212326), bubbleIn = Color(0xFF1D1F22),
+)
+
 /** Roboto лежит в приложении: вид одинаковый на любом телефоне, какой бы шрифт ни стоял в системе. */
 val AppFont = FontFamily(
     Font(R.font.roboto_400, FontWeight.Normal),
@@ -173,7 +181,7 @@ object Tg {
 
 @Composable
 fun YarthornTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val tg = buildColors(dark, AppSettings.accent)
+    val tg = buildColors(dark, AppSettings.accent).let { if (AppSettings.amoled) it.black() else it }
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = tg.accent, onPrimary = if (dark) tg.base else Color.White, background = tg.base, surface = tg.surface, onBackground = tg.textPrimary, onSurface = tg.textPrimary,
         surfaceContainer = tg.up, surfaceContainerHigh = tg.up, surfaceContainerHighest = tg.up, surfaceContainerLow = tg.surface, surfaceTint = Color.Transparent, error = tg.danger,

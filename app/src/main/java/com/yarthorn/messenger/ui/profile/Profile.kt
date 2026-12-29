@@ -91,7 +91,7 @@ fun Face(name: String, image: String?, sub: String, live: Boolean = false, onPho
 fun RowScope.ActionTile(ico: Ico, title: String, slash: Boolean = false, onClick: () -> Unit) {
     val c = Tg.colors
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).clickable(onClick = onClick).padding(vertical = 12.dp),
+        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.card).clickable(onClick = onClick).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Glyph(ico, 23.dp, c.accent, slash = slash)

@@ -29,7 +29,7 @@ Audio, video and screen sharing, straight between the two devices. Compatible wi
 <td width="50%" valign="top">
 <img src="docs/themes.png" alt="Light and dark theme">
 <h3>Light, dark, six colors</h3>
-Follows the system or stays the way you set it. Your own chat background if you like.
+Follows the system or stays the way you set it. Pure black for AMOLED screens. Your own chat background if you like.
 </td>
 <td width="50%" valign="top">
 <img src="docs/backup.png" alt="Backup screen">
@@ -41,7 +41,7 @@ One password-protected file with messages and keys. Opens on a new phone and in 
 
 ### And the rest
 
-Voice messages and round videos. Stickers, reactions, replies, editing. Scheduled messages. Search in one chat or in all of them. History from the server and several devices on one account. App lock with a code or a fingerprint. English, Ukrainian, Russian.
+Voice messages and round videos. Stickers, reactions, replies, editing. Pinned messages for everyone in the chat. Scheduled and silent messages. Search in one chat or in all of them. History from the server and several devices on one account. App lock with a code or a fingerprint. English, Ukrainian, Russian.
 
 ### Strangers
 

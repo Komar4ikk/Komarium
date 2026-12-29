@@ -141,7 +141,7 @@ private fun SearchPlate(modifier: Modifier, onClick: () -> Unit) {
     val c = Tg.colors
     val online = XmppClient.state == ConnState.ONLINE
     Row(
-        modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(c.surface).clickable(onClick = onClick).padding(horizontal = 17.dp),
+        modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(c.card).clickable(onClick = onClick).padding(horizontal = 17.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (online) Glyph(Ico.SEARCH, 20.dp, c.sub) else CircularProgressIndicator(color = c.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
@@ -154,7 +154,7 @@ private fun SearchPlate(modifier: Modifier, onClick: () -> Unit) {
 private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val c = Tg.colors
     Box(
-        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) c.pill else c.surface).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) c.pill else c.card).clickable(onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = if (on) c.accent else c.sub, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
 }
