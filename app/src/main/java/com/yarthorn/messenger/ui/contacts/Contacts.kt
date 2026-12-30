@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui.contacts
 
+import com.yarthorn.messenger.ui.theme.LocalDockInset
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -82,7 +83,7 @@ fun ContactsTab(searching: Boolean, onSearching: (Boolean) -> Unit, onOpenChat: 
             else BigTitle(t("Контакты")) { IconBtn(Ico.SEARCH, t("Поиск")) { onSearching(true) } }
             Box(Modifier.weight(1f).fillMaxWidth().panel()) {
                 if (contacts.isEmpty()) EmptyNote(if (q.isBlank()) t("Контактов пока нет.\nНажмите на плюс внизу") else t("Ничего не найдено"))
-                else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 84.dp)) {
+                else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 84.dp + LocalDockInset.current)) {
                     items(contacts, key = { it.id }) { chat ->
                         var menu by remember { mutableStateOf(false) }
                         var deleting by remember { mutableStateOf(false) }
@@ -104,7 +105,7 @@ fun ContactsTab(searching: Boolean, onSearching: (Boolean) -> Unit, onOpenChat: 
                 }
             }
         }
-        if (!searching) Fab(Ico.PLUS, t("Добавить контакт"), Modifier.align(Alignment.BottomEnd).padding(16.dp)) { adding = true }
+        if (!searching) Fab(Ico.PLUS, t("Добавить контакт"), Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = LocalDockInset.current)) { adding = true }
     }
 }
 
@@ -156,7 +157,7 @@ fun CallsTab() {
         Box(Modifier.weight(1f).fillMaxWidth().panel()) {
             val list = log ?: return@Box
             if (list.isEmpty()) EmptyNote(t("Звонков пока не было.\nПозвонить можно из любого чата: трубка вверху."))
-            else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
+            else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp + LocalDockInset.current)) {
                 list.groupBy { formatDay(it.second.timestamp) }.forEach { (day, calls) ->
                     item(key = day) { SectionTitle(day, Modifier.padding(top = 6.dp, bottom = 4.dp)) }
                     items(calls, key = { it.second.id }) { (jid, m) ->

@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui.chats
 
+import com.yarthorn.messenger.ui.theme.LocalDockInset
 import com.yarthorn.messenger.ui.theme.edge
 import com.yarthorn.messenger.ui.theme.Look
 import android.widget.Toast
@@ -108,7 +109,7 @@ fun ChatsTab(searching: Boolean, onSearching: (Boolean) -> Unit, open: (String) 
                 }
             }
         }
-        Fab(Ico.EDIT, t("Новый чат или группа"), Modifier.align(Alignment.BottomEnd).padding(16.dp)) { adding = true }
+        Fab(Ico.EDIT, t("Новый чат или группа"), Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = LocalDockInset.current)) { adding = true }
     }
 
     if (adding) BottomPanel({ adding = false }) {
@@ -185,7 +186,7 @@ private fun ChatList(chats: List<Chat>, archived: List<Chat>, requests: Int, onR
     LaunchedEffect(listState.firstVisibleItemIndex) {
         if (reveal && seen && listState.firstVisibleItemIndex > 0) { reveal = false; seen = false }
     }
-    LazyColumn(Modifier.fillMaxSize().nestedScroll(pull), listState, contentPadding = PaddingValues(top = 6.dp, bottom = 84.dp)) {
+    LazyColumn(Modifier.fillMaxSize().nestedScroll(pull), listState, contentPadding = PaddingValues(top = 6.dp, bottom = 84.dp + LocalDockInset.current)) {
         if (requests > 0) item(key = "requests") { RequestsRow(requests, onRequests) }
         if (archived.isNotEmpty() && (!AppSettings.archiveHidden || reveal)) item(key = "archive") {
             ArchiveRow(archived, onArchive) { hide -> AppSettings.updateArchiveHidden(hide); reveal = false }

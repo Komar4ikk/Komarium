@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui.settings
 
+import com.yarthorn.messenger.ui.theme.LocalDockInset
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -70,7 +71,7 @@ fun SettingsTab(open: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         BigTitle(t("Настройки"))
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp + LocalDockInset.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Card {

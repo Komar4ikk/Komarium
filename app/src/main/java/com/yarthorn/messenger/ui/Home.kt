@@ -1,5 +1,11 @@
 package com.yarthorn.messenger.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.yarthorn.messenger.ui.theme.liquidGlass
+import com.yarthorn.messenger.ui.theme.backdropSource
+import com.yarthorn.messenger.ui.theme.rememberBackdrop
+import com.yarthorn.messenger.ui.theme.LocalDockInset
+import com.yarthorn.messenger.ui.theme.Backdrop
 import com.yarthorn.messenger.ui.theme.edge
 import com.yarthorn.messenger.data.AppSettings
 import androidx.activity.compose.BackHandler
@@ -46,8 +52,13 @@ fun HomeScreen(open: (route: String) -> Unit, onOpenChat: (String) -> Unit, onOp
     val saved = rememberSaveableStateHolder()
     // «Назад» с любой вкладки ведёт к чатам, и только оттуда - из приложения
     BackHandler(enabled = tab != Tab.CHATS && !searching) { tab = Tab.CHATS }
-    Column(Modifier.fillMaxSize().background(c.base)) {
-        Box(Modifier.weight(1f)) {
+    val glass = AppSettings.style == "glass" && !searching
+    val backdrop = rememberBackdrop()
+    val inset = if (glass) 90.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
+    Box(Modifier.fillMaxSize().background(c.base)) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).then(if (glass) Modifier.backdropSource(backdrop, c.base) else Modifier)) {
+            CompositionLocalProvider(LocalDockInset provides inset) {
             saved.SaveableStateProvider(tab) {
                 when (tab) {
                     Tab.CHATS -> ChatsTab(searching, { searching = it }, open, onOpenChat, onOpenMessage)
@@ -56,20 +67,23 @@ fun HomeScreen(open: (route: String) -> Unit, onOpenChat: (String) -> Unit, onOp
                     Tab.SETTINGS -> SettingsTab(open)
                 }
             }
+            }
         }
-        if (!searching) BottomTabs(tab) { tab = it }
+        if (!searching && !glass) BottomTabs(tab) { tab = it }
+    }
+    if (glass) BottomTabs(tab, Modifier.align(Alignment.BottomCenter), backdrop) { tab = it }
     }
 }
 
 @Composable
-private fun BottomTabs(current: Tab, onPick: (Tab) -> Unit) {
+private fun BottomTabs(current: Tab, modifier: Modifier = Modifier, backdrop: Backdrop? = null, onPick: (Tab) -> Unit) {
     val c = Tg.colors
     val unread = XmppClient.chats.count { it.unread > 0 && !it.muted && !it.archived && !it.request }
     val style = AppSettings.style
     val dock = RoundedCornerShape(32.dp)
     val frame = when (style) {
-        "glass" -> Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
-            .clip(dock).background(c.field).edge(dock, c.divider).padding(vertical = 8.dp, horizontal = 6.dp)
+        "glass" -> modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
+            .clip(dock).then(if (backdrop != null) Modifier.liquidGlass(backdrop, c.field, 32.dp) else Modifier.background(c.field)).edge(dock, c.divider).padding(vertical = 8.dp, horizontal = 6.dp)
         "md3" -> Modifier.fillMaxWidth().background(c.field).navigationBarsPadding().padding(vertical = 12.dp, horizontal = 6.dp)
         else -> Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(vertical = 8.dp, horizontal = 6.dp)
     }

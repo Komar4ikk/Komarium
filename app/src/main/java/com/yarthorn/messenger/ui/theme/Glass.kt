@@ -1,0 +1,106 @@
+package com.yarthorn.messenger.ui.theme
+
+import android.graphics.RenderEffect
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+/** Сколько места снизу занимает парящая панель: списки делают такой отступ. */
+val LocalDockInset = compositionLocalOf<Dp> { 0.dp }
+
+/** То, что видно «сквозь стекло»: слой с содержимым и его место на экране. */
+class Backdrop(val layer: GraphicsLayer) {
+    var origin by mutableStateOf(Offset.Zero)
+}
+
+@Composable
+fun rememberBackdrop(): Backdrop {
+    val layer = rememberGraphicsLayer()
+    return remember(layer) { Backdrop(layer) }
+}
+
+fun Modifier.backdropSource(backdrop: Backdrop, base: Color): Modifier =
+    onGloballyPositioned { backdrop.origin = it.positionInRoot() }
+        .drawWithContent {
+            backdrop.layer.record { this@drawWithContent.drawContent() }
+            drawLayer(backdrop.layer)
+        }
+        .background(base)
+
+/**
+ * Жидкое стекло. Android 13+: размытие и преломление у краёв, 12: только размытие,
+ * старее: плотная полупрозрачная панель. Форму задаёт clip до этого модификатора.
+ */
+fun Modifier.liquidGlass(backdrop: Backdrop, tint: Color, radius: Dp): Modifier = composed {
+    if (Build.VERSION.SDK_INT < 31) return@composed background(tint.copy(alpha = 0.92f))
+    val glass = rememberGraphicsLayer()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val lens = remember { if (Build.VERSION.SDK_INT >= 33) Lens() else null }
+    onGloballyPositioned { origin = it.positionInRoot() }.drawBehind {
+        val shift = origin - backdrop.origin
+        glass.record { translate(-shift.x, -shift.y) { drawLayer(backdrop.layer) } }
+        glass.renderEffect = if (Build.VERSION.SDK_INT >= 33 && lens != null) {
+            lens.effect(size.width, size.height, radius.toPx(), 22.dp.toPx(), 4.dp.toPx()).asComposeRenderEffect()
+        } else {
+            val blur = 18.dp.toPx()
+            RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP).asComposeRenderEffect()
+        }
+        drawLayer(glass)
+        drawRect(tint.copy(alpha = if (Build.VERSION.SDK_INT >= 33) 0.38f else 0.55f))
+    }
+}
+
+@RequiresApi(33)
+private class Lens {
+    private val shader = RuntimeShader(
+        """
+        uniform shader content;
+        uniform float2 size;
+        uniform float radius;
+        uniform float depth;
+        float sd(float2 p) {
+            float2 q = abs(p) - (size * 0.5 - radius);
+            return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+        }
+        half4 main(float2 p) {
+            float2 c = p - size * 0.5;
+            float t = clamp(1.0 + sd(c) / depth, 0.0, 1.0);
+            float2 g = float2(sd(c + float2(1.0, 0.0)) - sd(c - float2(1.0, 0.0)),
+                              sd(c + float2(0.0, 1.0)) - sd(c - float2(0.0, 1.0)));
+            float2 o = -normalize(g + 0.0001) * t * t * depth;
+            half4 col = content.eval(p + o);
+            col.r = content.eval(p + o * 1.12).r;
+            col.b = content.eval(p + o * 0.88).b;
+            return col;
+        }
+        """,
+    )
+
+    fun effect(w: Float, h: Float, radius: Float, depth: Float, blur: Float): RenderEffect {
+        shader.setFloatUniform("size", w, h)
+        shader.setFloatUniform("radius", minOf(radius, h / 2))
+        shader.setFloatUniform("depth", depth)
+        return RenderEffect.createChainEffect(
+            RenderEffect.createRuntimeShaderEffect(shader, "content"),
+            RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP),
+        )
+    }
+}
