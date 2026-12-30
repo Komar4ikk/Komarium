@@ -4,6 +4,12 @@ package com.yarthorn.messenger.ui.i18n
 
 /** Английский. */
 internal val EN: Map<String, String> = hashMapOf(
+    "На базе Yarthorn %s" to "Based on Yarthorn %s",
+    "Komarium основан на Yarthorn и распространяется под GPLv3. Код: github.com/Komar4ikk/Komarium" to "Komarium is based on Yarthorn and licensed under GPLv3. Code: github.com/Komar4ikk/Komarium",
+    "Komarium на связи" to "Komarium is connected",
+    "Сохранено: «Загрузки/Komarium/%s»" to "Saved: Downloads/Komarium/%s",
+    "Не удалось сохранить файл Komarium" to "Не удалось сохранить файл Komarium",
+    "Скачивается: %s\nПапка «Загрузки/Komarium»" to "Downloading: %s\nFolder Downloads/Komarium",
     "Чат: %s" to "Chat: %s",
     "Звук и вибрация" to "Sound and vibration",
     "Как во всех чатах" to "Same as all chats",
@@ -928,6 +934,12 @@ internal val EN: Map<String, String> = hashMapOf(
 
 /** Украинский. */
 internal val UK: Map<String, String> = hashMapOf(
+    "На базе Yarthorn %s" to "На базі Yarthorn %s",
+    "Komarium основан на Yarthorn и распространяется под GPLv3. Код: github.com/Komar4ikk/Komarium" to "Komarium заснований на Yarthorn і поширюється під GPLv3. Код: github.com/Komar4ikk/Komarium",
+    "Komarium на связи" to "Komarium на зв’язку",
+    "Сохранено: «Загрузки/Komarium/%s»" to "Збережено: «Завантаження/Komarium/%s»",
+    "Не удалось сохранить файл Komarium" to "Не удалось сохранить файл Komarium",
+    "Скачивается: %s\nПапка «Загрузки/Komarium»" to "Завантажується: %s\nТека «Завантаження/Komarium»",
     "Чат: %s" to "Чат: %s",
     "Звук и вибрация" to "Звук і вібрація",
     "Как во всех чатах" to "Як у всіх чатах",

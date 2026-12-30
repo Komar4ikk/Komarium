@@ -55,7 +55,7 @@ object AppLock {
     /** Системное окно отпечатка/лица. Кнопка «Код-пароль» просто закрывает его. */
     fun authenticate(
         activity: FragmentActivity,
-        title: String = "Разблокировать Yarthorn",
+        title: String = "Разблокировать Komarium",
         onSuccess: () -> Unit = { unlock() },
     ) {
         val prompt = BiometricPrompt(

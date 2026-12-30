@@ -277,7 +277,7 @@ private fun openLocalFile(context: Context, file: File, mime: String) {
 }
 
 /**
- * Сохранить во «Загрузки/Yarthorn». Если файл уже есть у нас (свой или расшифрованный) - копируем,
+ * Сохранить во «Загрузки/Komarium». Если файл уже есть у нас (свой или расшифрованный) - копируем,
  * иначе скачиваем системным загрузчиком (с уведомлением о готовности).
  */
 fun downloadAttachment(context: Context, att: Attachment) {
@@ -286,7 +286,7 @@ fun downloadAttachment(context: Context, att: Attachment) {
         val ok = runCatching { saveToDownloads(context, local, att.name, att.mime) }.getOrDefault(false)
         Toast.makeText(
             context,
-            if (ok) t("Сохранено: «Загрузки/Yarthorn/%s»", att.name) else t("Не удалось сохранить файл"),
+            if (ok) t("Сохранено: «Загрузки/Komarium/%s»", att.name) else t("Не удалось сохранить файл"),
             Toast.LENGTH_SHORT,
         ).show()
         return
@@ -300,9 +300,9 @@ fun downloadAttachment(context: Context, att: Attachment) {
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle(att.name)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Yarthorn/" + att.name.replace('/', '_'))
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Komarium/" + att.name.replace('/', '_'))
         context.getSystemService(DownloadManager::class.java).enqueue(request)
-        Toast.makeText(context, t("Скачивается: %s\nПапка «Загрузки/Yarthorn»", att.name), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, t("Скачивается: %s\nПапка «Загрузки/Komarium»", att.name), Toast.LENGTH_SHORT).show()
     }.onFailure {
         Toast.makeText(context, t("Не удалось скачать файл"), Toast.LENGTH_SHORT).show()
     }
@@ -314,14 +314,14 @@ private fun saveToDownloads(context: Context, file: File, name: String, mime: St
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, safeName)
             put(MediaStore.Downloads.MIME_TYPE, mime)
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Yarthorn")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Komarium")
         }
         val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return false
         context.contentResolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } } ?: return false
         return true
     }
     @Suppress("DEPRECATION")
-    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Yarthorn").apply { mkdirs() }
+    val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Komarium").apply { mkdirs() }
     file.copyTo(File(dir, safeName), overwrite = true)
     return true
 }

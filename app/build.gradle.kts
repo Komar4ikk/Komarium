@@ -10,18 +10,25 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.yarthorn.messenger"
+        applicationId = "com.komar4ikk.komarium"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 1
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        create("komarium") {
+            storeFile = System.getenv("KEYSTORE_FILE")?.let { file(it) }
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "komarium"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
     }
 
     buildTypes {
-        debug {
-            applicationIdSuffix = ".fork"
-        }
         release {
+            signingConfig = signingConfigs.getByName("komarium")
             isMinifyEnabled = false
         }
     }

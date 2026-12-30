@@ -350,12 +350,10 @@ fun <T> Segments(items: List<Pair<T, String>>, current: T, modifier: Modifier = 
 fun Logo(size: Dp, modifier: Modifier = Modifier) =
     androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.yarthorn.messenger.R.drawable.app_logo), null, modifier.size(size))
 
-/** Надпись yarthorn из логотипа. */
+/** Название приложения. */
 @Composable
-fun Wordmark(height: Dp, modifier: Modifier = Modifier) = androidx.compose.foundation.Image(
-    androidx.compose.ui.res.painterResource(com.yarthorn.messenger.R.drawable.wordmark), "Yarthorn", modifier.height(height),
-    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Tg.colors.textPrimary),
-)
+fun Wordmark(height: Dp, modifier: Modifier = Modifier) =
+    Text("komarium", modifier, color = Tg.colors.textPrimary, fontSize = (height.value * 0.9f).sp, fontWeight = FontWeight.Bold)
 
 /** Пустой экран: одна спокойная строка по центру. */
 @Composable

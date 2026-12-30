@@ -245,7 +245,7 @@ object XmppClient {
         val options = appContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
         Updates.init(
             version = runCatching { appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName }.getOrNull().orEmpty(),
-            repo = "yarthorn/android",
+            repo = "Komar4ikk/Komarium",
             read = { options.getString(it, null) },
             write = { key, value -> options.edit().putString(key, value).apply() },
             onMain = { onMain(it) },

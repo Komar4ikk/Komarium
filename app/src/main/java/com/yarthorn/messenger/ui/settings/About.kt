@@ -41,6 +41,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Logo(78.dp)
             Wordmark(32.dp, Modifier.padding(top = 14.dp))
             Text(t("Версия %s", version), color = c.sub, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(t("На базе Yarthorn %s", "1.2.1"), color = c.sub, fontSize = 13.5.sp)
         }
         Card {
             val fresh = Updates.found
@@ -75,7 +76,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text(license, color = c.sub, fontSize = 13.5.sp)
             }
         }
-        Text(t("Yarthorn распространяется под лицензией GPLv3. Код открыт: github.com/yarthorn"), color = c.sub, fontSize = 13.5.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+        Text(t("Komarium основан на Yarthorn и распространяется под GPLv3. Код: github.com/Komar4ikk/Komarium"), color = c.sub, fontSize = 13.5.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
