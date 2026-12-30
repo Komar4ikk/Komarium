@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.chats
 
+import com.yarthorn.messenger.ui.theme.edge
+import com.yarthorn.messenger.ui.theme.Look
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -244,10 +246,12 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
     val typing = XmppClient.typing[chat.id] == true
     val loud = chat.unread > 0 && !chat.muted
     Box {
+        val shape = RoundedCornerShape(Look.card)
+        val frame = if (Look.rows) Modifier.padding(horizontal = 10.dp, vertical = 3.dp).clip(shape).background(c.field).edge(shape, c.divider) else Modifier
         Row(
-            Modifier.fillMaxWidth()
+            frame.fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = if (Look.rows) 12.dp else 16.dp, vertical = if (Look.rows) 10.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AvatarOnline(chat.contact.online && !chat.isGroup && chat.id != XmppClient.myJid) {

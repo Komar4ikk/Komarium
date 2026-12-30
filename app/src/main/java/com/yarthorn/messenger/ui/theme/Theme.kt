@@ -158,11 +158,32 @@ private val Md3Light = Light.copy(
     selected = Color(0xFFF8E3CF), bubbleIn = Color(0xFFF2E8DF), bubbleOut = Color(0xFFFADBBC), timeOut = Color(0xFF7A5A3C),
 )
 
-/** Палитра с учётом стиля MD3. */
+private val FluentDark = Dark.copy(
+    base = Color(0xFF202020), surface = Color(0xFF2B2B2B), field = Color(0xFF323232), up = Color(0xFF2C2C2C), divider = Color(0xFF3D3D3D),
+    accent = Color(0xFF60CDFF), button = Color(0xFF0F6CBD), pill = Color(0xFF383838), bubbleIn = Color(0xFF2D2D2D), bubbleOut = Color(0xFF0F4C75),
+)
+private val FluentLight = Light.copy(
+    base = Color(0xFFF3F3F3), surface = Color(0xFFFBFBFB), field = Color(0xFFFFFFFF), divider = Color(0xFFE5E5E5),
+    accent = Color(0xFF005FB8), button = Color(0xFF005FB8), pill = Color(0xFFE9E9E9), bubbleIn = Color(0xFFFFFFFF), bubbleOut = Color(0xFFCCE4F7),
+)
+private val GlassDark = Dark.copy(
+    base = Color(0xFF0B1020), surface = Color(0xFF141B2E), field = Color(0xFF1A2338), up = Color(0xFF1C2439), divider = Color(0x26FFFFFF),
+    accent = Color(0xFF8FC7FF), button = Color(0xFF2F6FD0), pill = Color(0x336FA8FF), bubbleIn = Color(0xFF1B2438), bubbleOut = Color(0xFF24508F),
+)
+private val GlassLight = Light.copy(
+    base = Color(0xFFE6EEFA), surface = Color(0xFFF4F8FF), field = Color(0xFFF7FAFF), divider = Color(0x22000000),
+    pill = Color(0x332F6FD0), bubbleIn = Color(0xFFF7FAFF), bubbleOut = Color(0xFFCFE1FF),
+)
+
+/** Палитра с учётом выбранного стиля. */
 fun styled(dark: Boolean, accent: Long): TgColors {
     val c = buildColors(dark, accent)
-    if (!AppSettings.md3) return c
-    val m = if (dark) Md3Dark else Md3Light
+    val m = when (AppSettings.style) {
+        "md3" -> if (dark) Md3Dark else Md3Light
+        "fluent" -> if (dark) FluentDark else FluentLight
+        "glass" -> if (dark) GlassDark else GlassLight
+        else -> return c
+    }
     return if (accent == 0L || accent !in ACCENTS) m
     else c.copy(base = m.base, surface = m.surface, field = m.field, up = m.up, divider = m.divider, bubbleIn = m.bubbleIn)
 }

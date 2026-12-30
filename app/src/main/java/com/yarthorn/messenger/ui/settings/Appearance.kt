@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.settings
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -126,7 +128,16 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 ThemeCard(t("Тёмная"), true, AppSettings.darkTheme == true, Modifier.weight(1f)) { AppSettings.updateDark(true) }
                 ThemeCard(t("Светлая"), false, AppSettings.darkTheme == false, Modifier.weight(1f)) { AppSettings.updateDark(false) }
             }
-            SwitchRow(null, "MD3", AppSettings.md3) { AppSettings.updateMd3(it) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("classic" to t("Классика"), "md3" to "MD3", "fluent" to "Fluent", "glass" to "Glass").forEach { (id, name) ->
+                    val on = AppSettings.style == id
+                    Box(
+                        Modifier.weight(1f).height(42.dp).background(if (on) Tg.colors.button else Tg.colors.pill, RoundedCornerShape(14.dp))
+                            .clickable { AppSettings.updateStyle(id) },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(name, color = if (on) Color.White else Tg.colors.textPrimary, fontSize = 13.sp, maxLines = 1) }
+                }
+            }
             SwitchRow(null, t("Чёрный фон"), AppSettings.amoled, t("В тёмной теме. Бережёт батарею на экранах AMOLED")) { AppSettings.updateAmoled(it) }
         }
         SectionTitle(t("Цвет"))

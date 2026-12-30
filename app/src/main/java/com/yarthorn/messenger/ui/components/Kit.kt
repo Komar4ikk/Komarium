@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.components
 
+import com.yarthorn.messenger.ui.theme.edge
+import com.yarthorn.messenger.ui.theme.Look
 import com.yarthorn.messenger.data.AppSettings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -204,7 +206,7 @@ val fieldColor: Color @Composable get() = LocalField.current.takeOrElse { Tg.col
 /** Карточка: несколько строк одним блоком. */
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(if (AppSettings.md3) 28.dp else 22.dp)).background(if (AppSettings.md3) Tg.colors.field else Tg.colors.card).padding(vertical = 6.dp), content = content)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(Look.card)).background(if (Look.rows) Tg.colors.field else Tg.colors.card).edge(RoundedCornerShape(Look.card), Tg.colors.divider).padding(vertical = 6.dp), content = content)
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, inset: Dp = 18.dp) =

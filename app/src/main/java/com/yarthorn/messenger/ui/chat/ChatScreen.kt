@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.chat
 
+import com.yarthorn.messenger.ui.theme.edge
+import com.yarthorn.messenger.ui.theme.Look
 import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -1036,8 +1038,8 @@ private fun MessageBubble(
     val trigger = with(density) { 60.dp.toPx() }
     val out = m.outgoing
     // углы со стороны автора у сообщений подряд острее: серия читается одним блоком
-    val near = 5.dp
-    val far = 18.dp
+    val near = Look.tight
+    val far = Look.bubble
     val shape = if (out) RoundedCornerShape(far, if (attachedTop) near else far, if (tail) far else near, far)
     else RoundedCornerShape(if (attachedTop) near else far, far, far, if (tail) far else near)
     var menu by remember { mutableStateOf(false) }
@@ -1053,7 +1055,7 @@ private fun MessageBubble(
     // картинка занимает весь пузырь, поля остаются только у текста вокруг неё
     val media = isImage && !isSticker
     val inset = if (media) Modifier.padding(horizontal = 13.dp) else Modifier
-    val bubbleBg = if (bare) Modifier else Modifier.clip(shape).background(if (out) c.bubbleOut else c.bubbleIn)
+    val bubbleBg = if (bare) Modifier else Modifier.clip(shape).background(if (out) c.bubbleOut else c.bubbleIn).edge(shape, c.divider)
 
     Box(Modifier.fillMaxWidth()) {
     // кружок выбора слева в режиме выделения

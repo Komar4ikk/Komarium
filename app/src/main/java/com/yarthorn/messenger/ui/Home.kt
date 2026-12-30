@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui
 
+import com.yarthorn.messenger.ui.theme.edge
+import com.yarthorn.messenger.data.AppSettings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,7 +65,15 @@ fun HomeScreen(open: (route: String) -> Unit, onOpenChat: (String) -> Unit, onOp
 private fun BottomTabs(current: Tab, onPick: (Tab) -> Unit) {
     val c = Tg.colors
     val unread = XmppClient.chats.count { it.unread > 0 && !it.muted && !it.archived && !it.request }
-    Row(Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(top = 8.dp, bottom = 8.dp, start = 6.dp, end = 6.dp)) {
+    val style = AppSettings.style
+    val dock = RoundedCornerShape(32.dp)
+    val frame = when (style) {
+        "glass" -> Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
+            .clip(dock).background(c.field).edge(dock, c.divider).padding(vertical = 8.dp, horizontal = 6.dp)
+        "md3" -> Modifier.fillMaxWidth().background(c.field).navigationBarsPadding().padding(vertical = 12.dp, horizontal = 6.dp)
+        else -> Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(vertical = 8.dp, horizontal = 6.dp)
+    }
+    Row(frame) {
         Tab.entries.forEach { tab ->
             val on = tab == current
             Column(
@@ -73,8 +83,9 @@ private fun BottomTabs(current: Tab, onPick: (Tab) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box {
-                    Box(Modifier.size(60.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) c.pill else Color.Transparent), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(60.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on && style != "fluent") c.pill else Color.Transparent), contentAlignment = Alignment.Center) {
                         Glyph(tab.ico, 22.dp, if (on) c.accent else c.sub)
+                        if (on && style == "fluent") Box(Modifier.align(Alignment.BottomCenter).size(18.dp, 3.dp).background(c.accent, RoundedCornerShape(2.dp)))
                     }
                     if (tab == Tab.CHATS && unread > 0) UnreadBadge(unread, muted = false, Modifier.align(Alignment.TopEnd).offset(x = 1.dp, y = (-3).dp), small = true)
                 }
