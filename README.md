@@ -7,9 +7,9 @@ No phone number needed: use an account on any XMPP server and write to people on
 ## What's different from Yarthorn
 
 - **MD3 style:** large colorful settings tiles, rounder cards, a warm palette and new switches. Turn it on in Settings → Appearance.
-- Installs next to the original app.
+- Its own name, icon and package, so it installs next to the original app.
 
-Changes started in December 2026, on top of Yarthorn 1.2.1. The commit history shows them in detail.
+Komarium 1.0.0 is based on Yarthorn 1.2.1. Changes started in December 2026. The commit history shows them in detail.
 
 ## From Yarthorn
 
@@ -30,9 +30,9 @@ Changes started in December 2026, on top of Yarthorn 1.2.1. The commit history s
 
 ## Download
 
-Open [Actions](../../actions/workflows/build.yml), choose the latest successful run and download the `apk` file (you need to be signed in to GitHub).
+Download the latest APK from [Releases](../../releases/latest).
 
-These are test builds. Each one is signed with a new key, so make a backup, then uninstall the old build before installing a new one.
+Releases are signed with the same key, so new versions install over old ones.
 
 ## Building
 
