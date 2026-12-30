@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui.components
 
+import com.yarthorn.messenger.data.AppSettings
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -203,7 +204,7 @@ val fieldColor: Color @Composable get() = LocalField.current.takeOrElse { Tg.col
 /** Карточка: несколько строк одним блоком. */
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Tg.colors.card).padding(vertical = 6.dp), content = content)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(if (AppSettings.md3) 28.dp else 22.dp)).background(if (AppSettings.md3) Tg.colors.field else Tg.colors.card).padding(vertical = 6.dp), content = content)
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, inset: Dp = 18.dp) =
@@ -247,6 +248,18 @@ fun SwitchRow(ico: Ico?, title: String, on: Boolean, sub: String? = null, slash:
 @Composable
 fun Toggle(on: Boolean) {
     val c = Tg.colors
+    if (AppSettings.md3) {
+        Box(
+            Modifier.size(52.dp, 32.dp).background(if (on) c.accent else c.base, CircleShape)
+                .border(2.dp, if (on) c.accent else c.quiet, CircleShape).padding(horizontal = 4.dp),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+        ) {
+            Box(Modifier.size(if (on) 24.dp else 16.dp).background(if (on) c.base else c.quiet, CircleShape), contentAlignment = Alignment.Center) {
+                if (on) Text("✓", color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        return
+    }
     Box(
         Modifier.size(46.dp, 28.dp).background(if (on) c.button else c.quiet, RoundedCornerShape(14.dp)).padding(4.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,

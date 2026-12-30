@@ -18,6 +18,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".fork"
+        }
         release {
             isMinifyEnabled = false
         }

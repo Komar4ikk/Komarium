@@ -128,6 +128,15 @@ object AppSettings {
     var accent by mutableStateOf(0L)
         private set
 
+    /** Стиль MD3: крупные плитки и тёплые цвета. */
+    var md3 by mutableStateOf(false)
+        private set
+
+    fun updateMd3(on: Boolean) {
+        md3 = on
+        prefs.edit().putBoolean("md3", on).apply()
+    }
+
     /** Чистый чёрный фон в тёмной теме: на AMOLED такие точки не светятся. */
     var amoled by mutableStateOf(false)
         private set
@@ -210,6 +219,7 @@ object AppSettings {
         darkTheme = if (prefs.contains("dark")) prefs.getBoolean("dark", false) else null
         accent = prefs.getLong("accent", 0L)
         amoled = prefs.getBoolean("amoled", false)
+        md3 = prefs.getBoolean("md3", false)
         wallpaper = prefs.getString("wallpaper", "default") ?: "default"
         language = prefs.getString("language", null) ?: "system"
         linkPreviews = prefs.getBoolean("linkPreviews", true)

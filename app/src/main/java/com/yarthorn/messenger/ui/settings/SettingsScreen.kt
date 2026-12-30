@@ -58,6 +58,15 @@ fun SettingsTab(open: (String) -> Unit) {
     var batteryFree by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { batteryFree = power.isIgnoringBatteryOptimizations(context.packageName) }
 
+    if (AppSettings.md3) {
+        Md3Settings(open, batteryFree, onLanguage = { language = true }, onLeave = { leaving = true }, onBattery = {
+            val intent = if (batteryFree) Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + context.packageName))
+            runCatching { context.startActivity(intent) }
+        })
+        return
+    }
+
     Column(Modifier.fillMaxSize()) {
         BigTitle(t("Настройки"))
         Column(

@@ -144,6 +144,29 @@ fun buildColors(dark: Boolean, accent: Long): TgColors {
     )
 }
 
+private val Md3Dark = Dark.copy(
+    base = Color(0xFF1F1C18), surface = Color(0xFF292622), field = Color(0xFF38332F), up = Color(0xFF33302B),
+    textPrimary = Color(0xFFEDE6E0), sub = Color(0xFFBDB2A7), divider = Color(0xFF3A3530),
+    accent = Color(0xFFF5C396), button = Color(0xFF93602F), pill = Color(0xFF5A432E), avatar = Color(0xFF6E5036),
+    selected = Color(0xFF42362A), bubbleIn = Color(0xFF35312D), bubbleOut = Color(0xFF5E442C), timeOut = Color(0xFFE8CDB3), quiet = Color(0xFF7D756D),
+)
+
+private val Md3Light = Light.copy(
+    base = Color(0xFFFBF1E8), surface = Color(0xFFFFFBF7), field = Color(0xFFF5E9DD), up = Color(0xFFFFFBF7),
+    textPrimary = Color(0xFF221A13), sub = Color(0xFF6B5C4F), divider = Color(0xFFEFE2D5),
+    accent = Color(0xFF85531F), button = Color(0xFF93602F), pill = Color(0xFFF9D9BA), avatar = Color(0xFFF5C396),
+    selected = Color(0xFFF8E3CF), bubbleIn = Color(0xFFF2E8DF), bubbleOut = Color(0xFFFADBBC), timeOut = Color(0xFF7A5A3C),
+)
+
+/** Палитра с учётом стиля MD3. */
+fun styled(dark: Boolean, accent: Long): TgColors {
+    val c = buildColors(dark, accent)
+    if (!AppSettings.md3) return c
+    val m = if (dark) Md3Dark else Md3Light
+    return if (accent == 0L || accent !in ACCENTS) m
+    else c.copy(base = m.base, surface = m.surface, field = m.field, up = m.up, divider = m.divider, bubbleIn = m.bubbleIn)
+}
+
 /** Чёрный фон для AMOLED: цвета те же, меняются только подложки. */
 fun TgColors.black(): TgColors = if (!isDark) this else copy(
     base = Color.Black, surface = Color.Black, field = Color(0xFF17191B), up = Color(0xFF1B1D20), divider = Color(0xFF212326), bubbleIn = Color(0xFF1D1F22),
@@ -181,7 +204,7 @@ object Tg {
 
 @Composable
 fun YarthornTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val tg = buildColors(dark, AppSettings.accent).let { if (AppSettings.amoled) it.black() else it }
+    val tg = styled(dark, AppSettings.accent).let { if (AppSettings.amoled) it.black() else it }
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = tg.accent, onPrimary = if (dark) tg.base else Color.White, background = tg.base, surface = tg.surface, onBackground = tg.textPrimary, onSurface = tg.textPrimary,
         surfaceContainer = tg.up, surfaceContainerHigh = tg.up, surfaceContainerHighest = tg.up, surfaceContainerLow = tg.surface, surfaceTint = Color.Transparent, error = tg.danger,
