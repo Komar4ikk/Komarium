@@ -126,6 +126,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 ThemeCard(t("Тёмная"), true, AppSettings.darkTheme == true, Modifier.weight(1f)) { AppSettings.updateDark(true) }
                 ThemeCard(t("Светлая"), false, AppSettings.darkTheme == false, Modifier.weight(1f)) { AppSettings.updateDark(false) }
             }
+            SwitchRow(null, t("Чёрный фон"), AppSettings.amoled, t("В тёмной теме. Бережёт батарею на экранах AMOLED")) { AppSettings.updateAmoled(it) }
         }
         SectionTitle(t("Цвет"))
         Card {

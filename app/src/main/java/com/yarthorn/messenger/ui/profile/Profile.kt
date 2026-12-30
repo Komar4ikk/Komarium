@@ -91,7 +91,7 @@ fun Face(name: String, image: String?, sub: String, live: Boolean = false, onPho
 fun RowScope.ActionTile(ico: Ico, title: String, slash: Boolean = false, onClick: () -> Unit) {
     val c = Tg.colors
     Column(
-        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.surface).clickable(onClick = onClick).padding(vertical = 12.dp),
+        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(c.card).clickable(onClick = onClick).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Glyph(ico, 23.dp, c.accent, slash = slash)
@@ -116,13 +116,15 @@ fun OmemoRow(chatId: String, on: Boolean, unsupported: String) {
 
 /** Профиль собеседника. */
 @Composable
-fun ContactProfileScreen(chatId: String, onBack: () -> Unit, onOpenMedia: () -> Unit = {}) {
+fun ContactProfileScreen(chatId: String, onBack: () -> Unit, onOpenMedia: () -> Unit = {}, onGone: () -> Unit = onBack) {
     val c = Tg.colors
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val chat = XmppClient.chat(chatId)
     var renaming by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var blocking by remember { mutableStateOf(false) }
     var viewer by remember { mutableStateOf(false) }
     var ownKey by remember { mutableStateOf<String?>(null) }
     var peerKeys by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -151,7 +153,7 @@ fun ContactProfileScreen(chatId: String, onBack: () -> Unit, onOpenMedia: () -> 
     CardsScreen("", onBack) {
         val contact = chat?.contact ?: return@CardsScreen
         val me = chatId == XmppClient.myJid
-        Face(if (me) t(contact.name) else contact.name, contact.avatar, contact.presence(), contact.online, onPhoto = contact.avatar?.let { { viewer = true } })
+        Face(if (me) t(contact.name) else contact.name, contact.avatar, contact.presence(), contact.online && chatId !in com.yarthorn.messenger.data.Blocked, onPhoto = contact.avatar?.let { { viewer = true } })
         if (!me) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionTile(Ico.PHONE, t("Позвонить")) { call(false) }
             ActionTile(Ico.VIDEO, t("Видео")) { call(true) }
@@ -167,15 +169,29 @@ fun ContactProfileScreen(chatId: String, onBack: () -> Unit, onOpenMedia: () -> 
         }
         Card { MenuRow(Ico.PHOTO, t("Медиа, файлы и ссылки"), arrow = true, onClick = onOpenMedia) }
         Card {
-            OmemoRow(chatId, chat.omemo, t("Клиент собеседника не поддерживает OMEMO"))
-            peerKeys.forEachIndexed { i, key -> KeyRow(if (peerKeys.size > 1) t("Ключ собеседника (устройство %s)", i + 1) else t("Ключ собеседника"), key) }
+            OmemoRow(
+                chatId, chat.omemo,
+                if (com.yarthorn.messenger.data.AppSettings.plainOk(chatId)) t("У собеседника нет ключей, сообщения идут открытым текстом")
+                else t("У собеседника нет ключей, сообщения ждут"),
+            )
+            peerKeys.forEachIndexed { i, key -> KeyRow(if (com.yarthorn.messenger.data.KeyWatch.isFresh(chatId, key)) t("Новый ключ собеседника") else if (peerKeys.size > 1) t("Ключ собеседника (устройство %s)", i + 1) else t("Ключ собеседника"), key) }
             ownKey?.let { KeyRow(t("Ваш ключ"), it) }
         }
         if (peerKeys.isNotEmpty()) Hint(t("Сверьте ключи с собеседником при встрече или по звонку, чтобы убедиться, что переписку никто не перехватывает."))
-        Card { MenuRow(Ico.TRASH, t("Очистить историю"), t("Только у вас"), color = c.danger, onClick = { clearing = true }) }
+        Card {
+            MenuRow(Ico.TRASH, t("Очистить историю"), t("Только у вас"), color = c.danger, onClick = { clearing = true })
+            if (!me && !chat.request) {
+                val blocked = chatId in com.yarthorn.messenger.data.Blocked
+                if (chat.isContact) MenuRow(Ico.USER, t("Удалить контакт"), color = c.danger, onClick = { deleting = true })
+                else MenuRow(Ico.PLUS, t("Добавить в контакты"), onClick = { XmppClient.addContact(chatId) })
+                MenuRow(Ico.BAN, if (blocked) t("Разблокировать") else t("Заблокировать"), color = if (blocked) c.textPrimary else c.danger, onClick = { if (blocked) XmppClient.setBlocked(chatId, false) else blocking = true })
+            }
+        }
     }
 
     val contact = chat?.contact ?: return
+    if (deleting) com.yarthorn.messenger.ui.contacts.DeleteContactDialog(chat, { deleting = false }, onGone)
+    if (blocking) com.yarthorn.messenger.ui.contacts.BlockDialog(chat, { blocking = false })
     if (renaming) RenameDialog(t("Имя контакта"), contact.name, { renaming = false }) { XmppClient.renameContact(contact.jid, it) }
     if (clearing) Confirm(t("Очистить историю?"), t("Все сообщения с %s удалятся у вас. У собеседника они останутся.", contact.name), t("Очистить"), { clearing = false }) { XmppClient.clearHistory(contact.jid) }
     if (viewer) contact.avatar?.let { ImageViewer(Attachment(null, "avatar.jpg", 0, "image/jpeg", it)) { viewer = false } }

@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.yarthorn.messenger.calls.CallManager
+import com.yarthorn.messenger.data.Blocked
 import com.yarthorn.messenger.data.Contact
 import com.yarthorn.messenger.data.Message
 import com.yarthorn.messenger.data.XmppClient
@@ -39,17 +40,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** «в сети», «был(а) в 21:06» или адрес, если про человека ничего не известно. */
-fun Contact.presence(): String = if (online) t("в сети") else XmppClient.lastSeen[jid]?.let { formatLastSeen(it) } ?: jid
+fun Contact.presence(): String = if (jid in Blocked) t("Заблокирован") else if (online) t("в сети") else XmppClient.lastSeen[jid]?.let { formatLastSeen(it) } ?: jid
 
 /** Строка человека: фото, имя и строка под ним. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun PersonRow(
     name: String, image: String?, sub: String, live: Boolean = false, color: Color = Tg.colors.textPrimary, padH: Int = 16, avatarName: String = name,
-    onClick: (() -> Unit)?, trailing: @Composable RowScope.() -> Unit = {},
+    onLongClick: (() -> Unit)? = null, onClick: (() -> Unit)?, trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val c = Tg.colors
     Row(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = padH.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick) else Modifier).padding(horizontal = padH.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(avatarName, 46.dp, image = image)
@@ -71,7 +73,7 @@ fun ContactsTab(searching: Boolean, onSearching: (Boolean) -> Unit, onOpenChat: 
     BackHandler(enabled = searching) { close() }
     if (adding) NewChatDialog({ adding = false }) { adding = false; onOpenChat(it) }
     val contacts = XmppClient.chats
-        .filter { it.id != XmppClient.myJid && !it.isGroup }
+        .filter { it.id != XmppClient.myJid && !it.isGroup && it.isContact && !it.request }
         .filter { q.isBlank() || it.contact.name.contains(q, true) || it.id.contains(q, true) }
         .sortedWith(compareByDescending<com.yarthorn.messenger.data.Chat> { it.contact.online }.thenBy { it.contact.name.lowercase() })
     Box(Modifier.fillMaxSize()) {
@@ -82,7 +84,22 @@ fun ContactsTab(searching: Boolean, onSearching: (Boolean) -> Unit, onOpenChat: 
                 if (contacts.isEmpty()) EmptyNote(if (q.isBlank()) t("Контактов пока нет.\nНажмите на плюс внизу") else t("Ничего не найдено"))
                 else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 84.dp)) {
                     items(contacts, key = { it.id }) { chat ->
-                        PersonRow(chat.contact.name, chat.contact.avatar, chat.contact.presence(), chat.contact.online, onClick = { onOpenChat(chat.id) })
+                        var menu by remember { mutableStateOf(false) }
+                        var deleting by remember { mutableStateOf(false) }
+                        var blocking by remember { mutableStateOf(false) }
+                        val blocked = chat.id in Blocked
+                        Box {
+                            PersonRow(
+                                chat.contact.name, chat.contact.avatar, chat.contact.presence(), chat.contact.online && !blocked,
+                                onLongClick = { menu = true }, onClick = { onOpenChat(chat.id) },
+                            )
+                            Menu(menu, { menu = false }) {
+                                MenuItem(Ico.BAN, if (blocked) t("Разблокировать") else t("Заблокировать")) { menu = false; if (blocked) XmppClient.setBlocked(chat.id, false) else blocking = true }
+                                MenuItem(Ico.TRASH, t("Удалить контакт"), Tg.colors.danger) { menu = false; deleting = true }
+                            }
+                        }
+                        if (deleting) DeleteContactDialog(chat, { deleting = false })
+                        if (blocking) BlockDialog(chat, { blocking = false })
                     }
                 }
             }

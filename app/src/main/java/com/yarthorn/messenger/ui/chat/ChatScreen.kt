@@ -23,6 +23,11 @@ import com.yarthorn.messenger.ui.i18n.tDyn
 import android.net.Uri
 import com.yarthorn.messenger.data.Stickers
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layoutId
+import com.yarthorn.messenger.data.isPinNote
+import com.yarthorn.messenger.data.pinNoteText
+import com.yarthorn.messenger.ui.contacts.BlockedBar
+import com.yarthorn.messenger.ui.contacts.RequestBar
 import com.yarthorn.messenger.ui.i18n.t
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.PhotoLibrary
@@ -182,6 +187,7 @@ import com.yarthorn.messenger.ui.components.Avatar
 import com.yarthorn.messenger.ui.components.*
 import com.yarthorn.messenger.ui.chats.UnreadBadge
 import com.yarthorn.messenger.data.AppSettings
+import com.yarthorn.messenger.data.KeyWatch
 import com.yarthorn.messenger.ui.theme.AppFont
 import com.yarthorn.messenger.ui.theme.Tg
 import androidx.compose.foundation.layout.*
@@ -209,6 +215,8 @@ private sealed interface Entry {
     data class Day(val ts: Long, val id: Long) : Entry {
         override val key get() = "d$id"
     }
+    /** «Марина: закреплено «…»»: строка посередине, нажатие - к сообщению. */
+    data class Note(val m: Message) : Entry { override val key get() = "p${m.id}" }
 }
 
 @Composable
@@ -415,6 +423,17 @@ fun ChatScreen(
     // Есть ли у собеседника OMEMO - для подписи «Зашифрованное сообщение»
     LaunchedEffect(chatId) { XmppClient.checkOmemo(chatId) }
     val encryptedChat = chat.omemo && Omemo.supported[chatId] == true
+    val plainOk = AppSettings.plainOk(chatId)
+    // ключей нет, а писать открыто человек не разрешал: сообщения ждут
+    val noKeys = chat.omemo && !plainOk && chatId != XmppClient.myJid &&
+        (XmppClient.waitingKeys[chatId] == true || !isGroup && Omemo.supported[chatId] == false)
+    val plainChat = chatId != XmppClient.myJid && !noKeys && (!chat.omemo || !encryptedChat && (plainOk || isGroup && Omemo.supported[chatId] == false))
+    var askPlain by remember(chatId) { mutableStateOf(false) }
+    if (askPlain) Confirm(
+        t("Писать без шифрования?"),
+        t("Сообщения в этом чате сможет прочитать сервер. Когда ключи появятся, шифрование включится само."),
+        t("Писать открыто"), { askPlain = false }, danger = false,
+    ) { XmppClient.allowPlain(chatId) }
 
     // Пока чат открыт - входящие сразу считаются прочитанными.
     DisposableEffect(chatId) {
@@ -452,11 +471,16 @@ fun ChatScreen(
             val m = reversed[i]
             val newer = reversed.getOrNull(i - 1)
             val older = reversed.getOrNull(i + 1)
+            if (m.isPinNote) {
+                add(Entry.Note(m))
+                if (older == null || !sameDay(older.timestamp, m.timestamp)) add(Entry.Day(m.timestamp, m.id))
+                continue
+            }
             // хвостик у последнего сообщения в серии от одного отправителя за один день
-            val tail = newer == null || newer.outgoing != m.outgoing || newer.sender != m.sender ||
+            val tail = newer == null || newer.isPinNote || newer.outgoing != m.outgoing || newer.sender != m.sender ||
                 !sameDay(newer.timestamp, m.timestamp)
             // над ним - сообщение того же автора в тот же день: верхний угол маленький
-            val attachedTop = older != null && older.outgoing == m.outgoing && older.sender == m.sender &&
+            val attachedTop = older != null && !older.isPinNote && older.outgoing == m.outgoing && older.sender == m.sender &&
                 !older.isCall && !m.isCall && sameDay(older.timestamp, m.timestamp)
             add(Entry.Bubble(m, tail, attachedTop))
             // разделитель с датой над первым сообщением каждого дня
@@ -491,6 +515,19 @@ fun ChatScreen(
             highlighted = id
         }
         jumpTo = null
+    }
+
+    fun submit(silent: Boolean) {
+        val text = input.text.trim()
+        if (text.isNotEmpty()) {
+            val e = editing
+            if (e != null) XmppClient.editMessage(chatId, e, text)
+            else XmppClient.send(chatId, text, replyTo, silent)
+            XmppClient.saveDraft(chatId, "")
+            input = TextFieldValue("")
+            editing = null
+            replyTo = null
+        }
     }
 
     fun onAction(m: Message, action: MsgAction) {
@@ -582,10 +619,10 @@ fun ChatScreen(
             )
         } else {
             ChatTopBar(
-                chat.contact, onBack, onOpenContact,
+                chat.contact, onBack, { if (!chat.request) onOpenContact() },
                 typing = XmppClient.typing[chatId] == true,
                 isSaved = isSaved,
-                groupSubtitle = if (isGroup) groupSubtitle(XmppClient.groupMembers[chatId]) else null,
+                groupSubtitle = if (chat.request) t("запрос") else if (isGroup) groupSubtitle(XmppClient.groupMembers[chatId]) else null,
                 onCall = { startCall() },
                 onVideoCall = { startCall(video = true) },
                 onSearch = { searching = true; query = ""; hitIndex = 0 },
@@ -648,6 +685,7 @@ fun ChatScreen(
                 when (e) {
                     is Entry.Bubble -> MessageBubble(
                         m = e.m,
+                        stranger = chat.request && !e.m.outgoing,
                         tail = e.tail,
                         attachedTop = e.attachedTop,
                         peerName = if (isGroup) t("Ответ") else chat.contact.name,
@@ -665,6 +703,7 @@ fun ChatScreen(
                         onReact = { emoji -> XmppClient.toggleReaction(chatId, e.m, emoji) },
                     )
                     is Entry.Day -> DatePill(formatDay(e.ts))
+                    is Entry.Note -> DatePill(pinNoteText(e.m, e.m.sender ?: chat.contact.name)) { onAction(e.m, MsgAction.GO_TO_REPLIED) }
                 }
             }
         }
@@ -711,14 +750,24 @@ fun ChatScreen(
                 onOlder = { if (hitIndex < hits.size - 1) hitIndex++ },
                 onNewer = { if (hitIndex > 0) hitIndex-- },
             )
-        } else InputBar(
+        } else if (chat.request) RequestBar(chat) { onBack() }
+        else if (!isGroup && chatId in com.yarthorn.messenger.data.Blocked) BlockedBar(chatId)
+        else {
+        val newKeys = if (isGroup) members.mapNotNull { m -> m.jid?.takeIf { it != XmppClient.myJid && KeyWatch.fresh(it).isNotEmpty() } }
+        else listOf(chatId).filter { KeyWatch.fresh(it).isNotEmpty() }
+        if (newKeys.isNotEmpty()) NewKeyBar(
+            newKeys.joinToString(", ") { j -> XmppClient.chat(j)?.contact?.name ?: members.firstOrNull { it.jid == j }?.nick ?: j },
+            onLook = onOpenContact.takeIf { !isGroup },
+        ) { newKeys.forEach(KeyWatch::accept) }
+        if (noKeys) NoKeysBar { askPlain = true }
+        InputBar(
             value = input,
             onValueChange = { input = it },
             replyTo = replyTo,
             editing = editing,
             peerName = chat.contact.name,
             focusRequester = focusRequester,
-            encrypted = encryptedChat,
+            hint = if (encryptedChat) t("Зашифрованное сообщение") else if (plainChat) t("Сообщение без шифрования") else t("Сообщение"),
             onAttach = { showAttach = true },
             emojiPanel = emojiPanel,
             onToggleEmoji = {
@@ -754,19 +803,10 @@ fun ChatScreen(
             onSendLater = { scheduling = true },
             onPickSticker = { f -> XmppClient.sendSticker(chatId, f) },
             mentionCandidates = if (isGroup) members.filter { it.jid != XmppClient.myJid && it.nick != XmppClient.myNick(chatId) } else emptyList(),
-            onSend = {
-                val text = input.text.trim()
-                if (text.isNotEmpty()) {
-                    val e = editing
-                    if (e != null) XmppClient.editMessage(chatId, e, text)
-                    else XmppClient.send(chatId, text, replyTo)
-                    XmppClient.saveDraft(chatId, "")
-                    input = TextFieldValue("")
-                    editing = null
-                    replyTo = null
-                }
-            },
+            onSend = { submit(false) },
+            onSendSilent = { submit(true) },
         )
+        }
         }
         }
     }
@@ -909,10 +949,11 @@ private fun ChatTopBar(
                         isSaved -> t("заметки, файлы и пересланное, видно на всех устройствах")
                         typing -> t("печатает…")
                         groupSubtitle != null -> groupSubtitle
+                        contact.jid in com.yarthorn.messenger.data.Blocked -> t("Заблокирован")
                         contact.online -> t("в сети")
                         else -> XmppClient.lastSeen[contact.jid]?.let { formatLastSeen(it) } ?: contact.lastSeen
                     },
-                    fontSize = 14.sp, color = if (typing || (contact.online && !isGroup && !isSaved)) c.accent else c.sub, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    fontSize = 14.sp, color = if (typing || (contact.online && !isGroup && !isSaved && contact.jid !in com.yarthorn.messenger.data.Blocked)) c.accent else c.sub, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -953,12 +994,12 @@ private fun PinnedBar(m: Message, position: Int, total: Int, onClick: () -> Unit
 
 /** Дата между сообщениями. На своём фоне чата - с подложкой, иначе не прочесть. */
 @Composable
-private fun DatePill(text: String) {
+private fun DatePill(text: String, onClick: (() -> Unit)? = null) {
     val c = Tg.colors
     Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
         Text(
-            text, color = c.sub, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold,
-            modifier = if (AppSettings.wallpaper == "default") Modifier else Modifier.background(c.surface, RoundedCornerShape(13.dp)).padding(horizontal = 12.dp, vertical = 4.dp),
+            text, color = c.sub, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp).then(if (onClick != null) Modifier.clip(RoundedCornerShape(13.dp)).clickable(onClick = onClick) else Modifier).then(if (AppSettings.wallpaper == "default") Modifier else Modifier.background(c.surface, RoundedCornerShape(13.dp)).padding(horizontal = 12.dp, vertical = 4.dp)),
         )
     }
 }
@@ -982,6 +1023,8 @@ private fun MessageBubble(
     avatarName: String? = null,
     avatarKey: String? = null,
     avatarImage: String? = null,
+    /** Запрос от незнакомого: ничего не загружаем сами, файлы показываем просто именем. */
+    stranger: Boolean = false,
 ) {
     val c = Tg.colors
     val haptic = LocalHapticFeedback.current
@@ -1000,11 +1043,11 @@ private fun MessageBubble(
     var menu by remember { mutableStateOf(false) }
     var emojiPicker by remember { mutableStateOf(false) }
     val file = m.file
-    val isImage = file?.isImage == true
-    val isCircle = file?.isCircle == true
-    val isAudio = file?.isAudio == true
+    val isImage = !stranger && file?.isImage == true
+    val isCircle = !stranger && file?.isCircle == true
+    val isAudio = !stranger && file?.isAudio == true
     // стикер (картинка «sticker_…») и сообщение из 1–3 эмодзи - крупно и без пузыря
-    val isSticker = file?.isSticker == true
+    val isSticker = !stranger && file?.isSticker == true
     val bigEmoji = file == null && !m.isCall && m.replyText == null && isBigEmoji(m.text)
     val bare = isCircle || isSticker || bigEmoji
     // картинка занимает весь пузырь, поля остаются только у текста вокруг неё
@@ -1084,7 +1127,7 @@ private fun MessageBubble(
                     )
                     .then(if (bare || media) Modifier else Modifier.padding(horizontal = 13.dp, vertical = 8.dp)),
             ) {
-                Column {
+                BubbleColumn {
                     if (senderName != null && !out) {
                         Text(
                             senderName,
@@ -1122,16 +1165,13 @@ private fun MessageBubble(
                             if (m.reactions.isEmpty()) MessageMeta(m) else Spacer(Modifier.size(0.dp))
                         }
                     }
-                    if (file == null && !m.isCall && !bigEmoji) LinkPreviewFor(m.text, out)
+                    if (file == null && !m.isCall && !bigEmoji && !stranger) LinkPreviewFor(m.text, out)
                     if (m.reactions.isNotEmpty()) {
                         // реакции слева, время справа - в одной строке
                         val metaHere = isAudio || (file == null && !m.isCall && !bigEmoji)
-                        Row(inset.padding(top = 7.dp, bottom = if (media) 9.dp else 0.dp), verticalAlignment = Alignment.Bottom) {
+                        Row(Modifier.layoutId(WIDE).then(inset).padding(top = 7.dp, bottom = if (media) 9.dp else 0.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
                             ReactionChips(m, onReact, Modifier.weight(1f, fill = false))
-                            if (metaHere) {
-                                Spacer(Modifier.width(10.dp))
-                                MessageMeta(m)
-                            }
+                            if (metaHere) Box(Modifier.padding(start = 10.dp)) { MessageMeta(m) }
                         }
                     }
                     // в группе не у всех нашлись ключи шифрования
@@ -1162,6 +1202,12 @@ private fun MessageBubble(
                     }
                     MenuPlate(22) {
                         Column(Modifier.padding(vertical = 6.dp)) {
+                            if (!groupMode) m.statusNote?.let { note ->
+                                Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (m.status == MessageStatus.SENDING) Glyph(Ico.CLOCK, 16.dp, c.sub) else Ticks(m.status == MessageStatus.READ, if (m.status == MessageStatus.READ) c.accent else c.sub, 16.dp)
+                                    Text(note, color = c.sub, fontSize = 14.sp, modifier = Modifier.padding(start = 10.dp))
+                                }
+                            }
                             if (m.isCall) MenuItem(Ico.PHONE, t("Перезвонить")) { pick(MsgAction.CALLBACK) }
                             else {
                                 MenuItem(Ico.REPLY, t("Ответить")) { pick(MsgAction.REPLY) }
@@ -1243,12 +1289,27 @@ private fun ReactionChips(
     }
 }
 
+private const val WIDE = "wide"
+
+/** Столбик, где строка [WIDE] тянется по самому широкому соседу: время встаёт к правому краю пузыря, а сам пузырь не растёт. */
+@Composable
+private fun BubbleColumn(content: @Composable () -> Unit) = androidx.compose.ui.layout.Layout(content) { items, c ->
+    val loose = c.copy(minWidth = 0, minHeight = 0)
+    val rest = items.map { if (it.layoutId == WIDE) null else it.measure(loose) }
+    val width = maxOf(c.minWidth, rest.maxOfOrNull { it?.width ?: 0 } ?: 0)
+    val all = items.mapIndexed { i, it -> rest[i] ?: it.measure(loose.copy(minWidth = width)) }
+    layout(maxOf(width, all.maxOfOrNull { it.width } ?: 0), all.sumOf { it.height }) {
+        var y = 0
+        all.forEach { it.placeRelative(0, y); y += it.height }
+    }
+}
+
 /** Выбор чата, куда переслать. */
 @Composable
 private fun ForwardDialog(exclude: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
     val c = Tg.colors
     var q by remember { mutableStateOf("") }
-    val list = XmppClient.chats.filter { it.id != exclude && (q.isBlank() || it.contact.name.contains(q, true) || it.id.contains(q, true)) }
+    val list = XmppClient.chats.filter { it.id != exclude && !it.request && (q.isBlank() || it.contact.name.contains(q, true) || it.id.contains(q, true)) }
     BottomPanel(onDismiss) {
         SectionTitle(t("Переслать"), Modifier.padding(bottom = 10.dp))
         Field(q, { q = it }, t("Поиск"), Modifier.padding(horizontal = 16.dp), Ico.SEARCH, round = 25.dp)
@@ -1329,6 +1390,7 @@ internal fun MessageMeta(m: Message, onImage: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         // замочек - сообщение зашифровано OMEMO
         if (m.encrypted) Glyph(Ico.LOCK, 12.dp, color, Modifier.padding(end = 3.dp).semantics { contentDescription = t("Зашифровано") })
+        if (m.silent) Glyph(Ico.BELL, 12.dp, color, Modifier.padding(end = 3.dp).semantics { contentDescription = t("Без звука") }, slash = true)
         if (m.edited) Text(t("изменено") + " ", fontSize = 12.5.sp, color = color)
         Text(m.time, fontSize = 12.5.sp, color = color)
         if (m.outgoing) {
@@ -1396,6 +1458,43 @@ private fun TextWithMeta(
     }
 }
 
+/** Плашка над полем ввода: у собеседника появился незнакомый ключ. */
+@Composable
+private fun NewKeyBar(who: String, onLook: (() -> Unit)?, onAccept: () -> Unit) {
+    val c = Tg.colors
+    Column(Modifier.fillMaxWidth().background(c.surface).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Glyph(Ico.KEY, 18.dp, c.accent)
+            Text(t("Новый ключ шифрования: %s", who), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+        }
+        Text(
+            t("Новое устройство, или приложение переустановлено. Если сомневаетесь, сверьте ключ при встрече или по звонку."),
+            color = c.sub, fontSize = 13.5.sp, modifier = Modifier.padding(top = 3.dp),
+        )
+        Row(Modifier.offset(x = (-14).dp)) {
+            LinkText(t("Понятно"), onClick = onAccept)
+            if (onLook != null) LinkText(t("Посмотреть ключ"), onClick = onLook)
+        }
+    }
+}
+
+/** Плашка над полем ввода: ключей собеседника нет, сообщения ждут. */
+@Composable
+private fun NoKeysBar(onPlain: () -> Unit) {
+    val c = Tg.colors
+    Column(Modifier.fillMaxWidth().background(c.surface).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Glyph(Ico.LOCK, 18.dp, c.danger)
+            Text(t("Нет ключей шифрования, сообщения ждут"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+        }
+        Text(
+            t("Собеседник ещё не подтвердил контакт, или его приложение не умеет шифровать."),
+            color = c.sub, fontSize = 13.5.sp, modifier = Modifier.padding(top = 3.dp),
+        )
+        LinkText(t("Писать без шифрования"), Modifier.offset(x = (-14).dp), onClick = onPlain)
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun InputBar(
@@ -1405,7 +1504,7 @@ private fun InputBar(
     editing: Message?,
     peerName: String,
     focusRequester: FocusRequester,
-    encrypted: Boolean,
+    hint: String,
     onAttach: () -> Unit,
     emojiPanel: Boolean,
     onToggleEmoji: () -> Unit,
@@ -1419,6 +1518,7 @@ private fun InputBar(
     onCancel: () -> Unit,
     onSend: () -> Unit,
     onSendLater: () -> Unit = {},
+    onSendSilent: () -> Unit = {},
     onPickSticker: (java.io.File) -> Unit = {},
     mentionCandidates: List<GroupMember> = emptyList(),
 ) {
@@ -1555,7 +1655,7 @@ private fun InputBar(
                             maxLines = 6,
                             decorationBox = { inner ->
                                 Box {
-                                    if (value.text.isEmpty()) Text(if (encrypted) t("Зашифрованное сообщение") else t("Сообщение"), color = c.sub, fontSize = 16.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (value.text.isEmpty()) Text(hint, color = c.sub, fontSize = 16.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     inner()
                                 }
                             },
@@ -1569,12 +1669,15 @@ private fun InputBar(
                     editing != null -> RoundBtn(Ico.CHECK, t("Сохранить"), 50.dp, c.button, Color.White, onClick = onSend)
                     recording == null && value.text.isNotBlank() -> Box {
                         var sendMenu by remember { mutableStateOf(false) }
-                        // долгое нажатие на «Отправить» - «Отправить позже»
+                        // долгое нажатие на «Отправить» - без звука или позже
                         Box(
                             Modifier.size(50.dp).clip(CircleShape).background(c.button).combinedClickable(onClick = onSend, onLongClick = { sendMenu = true }).semantics { contentDescription = t("Отправить") },
                             contentAlignment = Alignment.Center,
                         ) { Glyph(Ico.SEND, 22.dp, Color.White) }
-                        Menu(sendMenu, { sendMenu = false }) { MenuItem(Ico.CLOCK, t("Отправить позже")) { sendMenu = false; onSendLater() } }
+                        Menu(sendMenu, { sendMenu = false }) {
+                            MenuItem(Ico.BELL, t("Отправить без звука"), slash = true) { sendMenu = false; onSendSilent() }
+                            MenuItem(Ico.CLOCK, t("Отправить позже")) { sendMenu = false; onSendLater() }
+                        }
                     }
                     else -> RecordButton(circleMode = circleMode, recording = recording, onTap = onRecordTap, onStart = onRecordStart, onDrag = onRecordDrag, onEnd = onRecordEnd)
                 }

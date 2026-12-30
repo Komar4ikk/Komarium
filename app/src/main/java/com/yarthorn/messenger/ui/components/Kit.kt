@@ -55,6 +55,7 @@ import com.yarthorn.messenger.ui.theme.Tg
 /** Значки из макета: контуры в сетке 20×20. */
 enum class Ico(internal val d: String, internal val fill: Boolean = false, internal val grid: Float = 20f) {
     MENU("M3 5.5H17M3 10H17M3 14.5H17"),
+    BAN("M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M5.1 5.1L14.9 14.9"),
     SEARCH("M14.2 9A5.2 5.2 0 1 1 3.8 9A5.2 5.2 0 1 1 14.2 9M13 13L17 17"),
     PANEL("M5 4H15A2 2 0 0 1 17 6V14A2 2 0 0 1 15 16H5A2 2 0 0 1 3 14V6A2 2 0 0 1 5 4M12.5 4V16"),
     CLOSE("M5 5L15 15M15 5L5 15"),
@@ -202,7 +203,7 @@ val fieldColor: Color @Composable get() = LocalField.current.takeOrElse { Tg.col
 /** Карточка: несколько строк одним блоком. */
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Tg.colors.surface).padding(vertical = 6.dp), content = content)
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Tg.colors.card).padding(vertical = 6.dp), content = content)
 
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, inset: Dp = 18.dp) =
@@ -320,7 +321,7 @@ fun Field(
 
 /** Переключатель из нескольких слов. */
 @Composable
-fun <T> Segments(items: List<Pair<T, String>>, current: T, modifier: Modifier = Modifier, fill: Color = Tg.colors.surface, onPick: (T) -> Unit) {
+fun <T> Segments(items: List<Pair<T, String>>, current: T, modifier: Modifier = Modifier, fill: Color = Tg.colors.card, onPick: (T) -> Unit) {
     val c = Tg.colors
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(23.dp)).background(fill).padding(4.dp)) {
         items.forEach { (v, name) ->
@@ -421,7 +422,7 @@ fun MenuItem(ico: Ico?, title: String, color: Color = Tg.colors.textPrimary, sla
 /** Поиск в строке: круглое поле на сером фоне. */
 @Composable
 fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String = t("Поиск")) =
-    Field(value, onChange, hint, modifier, Ico.SEARCH, round = 25.dp, fill = Tg.colors.surface) {
+    Field(value, onChange, hint, modifier, Ico.SEARCH, round = 25.dp, fill = Tg.colors.card) {
         if (value.isNotEmpty()) IconBtn(Ico.CLOSE, t("Очистить"), tint = Tg.colors.sub, size = 40.dp, icon = 18.dp) { onChange("") }
     }
 

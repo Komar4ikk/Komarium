@@ -150,7 +150,7 @@ object Notifier {
             .setContentIntent(openApp(context, null))
             .build()
 
-    fun showMessage(context: Context, chatId: String, title: String, text: String) {
+    fun showMessage(context: Context, chatId: String, title: String, text: String, request: Boolean = false, silent: Boolean = false) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
@@ -167,6 +167,7 @@ object Notifier {
                 .setContentTitle("Yarthorn")
                 .setContentText(summary)
                 .setNumber(hiddenCount)
+                .setSilent(silent)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
@@ -190,12 +191,13 @@ object Notifier {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setSilent(silent)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openApp(context, chatId))
-            .addAction(replyAction(context, chatId))
-            .addAction(0, t("Прочитано"), actionIntent(context, chatId, NotificationActionReceiver.ACTION_READ, mutable = false))
+            // незнакомому не отвечаем, пока не приняли запрос
+            .apply { if (!request) addAction(replyAction(context, chatId)).addAction(0, t("Прочитано"), actionIntent(context, chatId, NotificationActionReceiver.ACTION_READ, mutable = false)) }
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(publicVersion)
             .build()

@@ -39,7 +39,7 @@ import kotlinx.coroutines.launch
 /** Контакты, которых можно позвать в группу. */
 private fun inviteCandidates(exclude: Set<String> = emptySet()): List<Chat> =
     XmppClient.chats
-        .filter { !it.isGroup && it.id != XmppClient.myJid && it.id.contains('@') && it.id !in exclude }
+        .filter { !it.isGroup && !it.request && it.id != XmppClient.myJid && it.id.contains('@') && it.id !in exclude }
         .sortedBy { it.contact.name.lowercase() }
 
 /** Строка контакта с отметкой. */
@@ -174,17 +174,17 @@ fun GroupProfileScreen(chatId: String, onBack: () -> Unit, onLeft: () -> Unit, o
                     }
                     Card { OmemoRow(chatId, chat.omemo, t("Группа не подходит для шифрования: нужна закрытая группа, где участники видят адреса друг друга")) }
                     // участники - одна карточка, но строками списка: в больших группах их сотни
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(c.surface).padding(top = 6.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(c.card).padding(top = 6.dp)) {
                         MenuRow(Ico.PLUS, t("Добавить участников"), color = c.accent, onClick = { inviting = true })
                         if (members.isEmpty()) Hint(t("Участники появятся, когда группа подключится."), Modifier.padding(vertical = 8.dp))
                     }
                 }
             }
             items(members, key = { (it.jid ?: "") + "/" + it.nick }) { m ->
-                Box(Modifier.background(c.surface)) { MemberRow(m) { m.jid?.let { XmppClient.openChatWith(it).onSuccess(onOpenChat) } } }
+                Box(Modifier.background(c.card)) { MemberRow(m) { m.jid?.let { XmppClient.openChatWith(it).onSuccess(onOpenChat) } } }
             }
             item {
-                Spacer(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(c.surface))
+                Spacer(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(bottomStart = 22.dp, bottomEnd = 22.dp)).background(c.card))
                 Spacer(Modifier.height(12.dp))
                 Card { MenuRow(Ico.EXIT, t("Покинуть группу"), color = c.danger, onClick = { leaving = true }) }
             }

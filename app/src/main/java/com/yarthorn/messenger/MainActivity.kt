@@ -214,9 +214,16 @@ class MainActivity : FragmentActivity() {
                                     onOpenChat = { id -> nav.navigate("chat/" + Uri.encode(id)) },
                                 )
                             }
+                            composable("requests") {
+                                com.yarthorn.messenger.ui.contacts.RequestsScreen(
+                                    onBack = { nav.safeBack() },
+                                    onOpenChat = { id -> nav.navigate("chat/" + Uri.encode(id)) },
+                                )
+                            }
+                            composable("blocked") { com.yarthorn.messenger.ui.contacts.BlockedScreen(onBack = { nav.safeBack() }) }
                             composable("notify") { NotifyScreen(onBack = { nav.safeBack() }) }
                             composable("security") {
-                                SecurityScreen(onBack = { nav.safeBack() }, onSetPasscode = { nav.navigate("passcode") { launchSingleTop = true } })
+                                SecurityScreen(onBack = { nav.safeBack() }, onSetPasscode = { nav.navigate("passcode") { launchSingleTop = true } }, onBlocked = { nav.navigate("blocked") { launchSingleTop = true } })
                             }
                             composable("appearance") { AppearanceScreen(onBack = { nav.safeBack() }) }
                             composable("backup") { com.yarthorn.messenger.ui.settings.BackupScreen(onBack = { nav.safeBack() }) }
@@ -239,6 +246,7 @@ class MainActivity : FragmentActivity() {
                                 ContactProfileScreen(
                                     chatId = entry.arguments?.getString("id").orEmpty(),
                                     onBack = { nav.safeBack() },
+                                    onGone = { nav.popBackStack("chats", inclusive = false) },
                                     onOpenMedia = { nav.navigate("media/" + Uri.encode(entry.arguments?.getString("id").orEmpty())) { launchSingleTop = true } },
                                 )
                             }

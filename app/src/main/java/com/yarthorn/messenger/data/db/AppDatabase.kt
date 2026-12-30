@@ -54,6 +54,10 @@ data class MessageEntity(
     val replyId: String? = null,
     /** Кто в группе не прочитает (ники по одному в строке). */
     val missed: String? = null,
+    /** Когда собеседник прочитал; null - не прочитал или время неизвестно (прочитано до версии 1.2). */
+    val readAt: Long? = null,
+    /** Отправлено без звука. */
+    @ColumnInfo(defaultValue = "0") val silent: Boolean = false,
 )
 
 @Entity(tableName = "chats")
@@ -76,6 +80,10 @@ data class ChatEntity(
     @ColumnInfo(defaultValue = "0") val isGroup: Boolean = false,
     /** Наш ник в группе. */
     val nick: String? = null,
+    /** Запрос от незнакомого или приглашение в группу: ждёт решения. */
+    @ColumnInfo(defaultValue = "0") val request: Boolean = false,
+    /** Есть в списке контактов на сервере. */
+    @ColumnInfo(defaultValue = "1") val isContact: Boolean = true,
 )
 
 @Dao
@@ -114,10 +122,10 @@ interface MessageDao {
 
     /** Собеседник прочитал сообщение - значит, и все наши более ранние тоже. */
     @Query(
-        "UPDATE messages SET status = 3 WHERE chatJid = :jid AND outgoing = 1 " +
+        "UPDATE messages SET status = 3, readAt = COALESCE(readAt, :at) WHERE chatJid = :jid AND outgoing = 1 " +
             "AND timestamp <= :upTo AND status BETWEEN 1 AND 2"
     )
-    suspend fun markReadUpTo(jid: String, upTo: Long)
+    suspend fun markReadUpTo(jid: String, upTo: Long, at: Long)
 
     @Query("UPDATE messages SET body = :body, edited = 1 WHERE id = :id")
     suspend fun updateBody(id: Long, body: String)
@@ -131,14 +139,29 @@ interface MessageDao {
     @Query("UPDATE messages SET encrypted = 1 WHERE id = :id")
     suspend fun setEncrypted(id: Long)
 
+    /** Была ли переписка зашифрованной - тогда открытым текстом молча не отправляем. */
+    @Query("SELECT COUNT(*) FROM messages WHERE chatJid = :jid AND encrypted = 1")
+    suspend fun countEncrypted(jid: String): Int
+
+    /** Статус сообщения; null - его нет или удалено. */
+    @Query("SELECT status FROM messages WHERE id = :id AND deleted = 0")
+    suspend fun statusOf(id: Long): Int?
+
     @Query("UPDATE messages SET localPath = :path WHERE id = :id")
     suspend fun setLocalPath(id: Long, path: String)
 
     @Query("UPDATE messages SET fileUrl = :url WHERE id = :id")
-    suspend fun setFileUrl(id: Long, url: String)
+    suspend fun setFileUrl(id: Long, url: String?)
 
     @Query("UPDATE messages SET deleted = 1, pinned = 0 WHERE chatJid = :jid")
     suspend fun clearChat(jid: String)
+
+    /** Последняя команда закрепления этого сообщения: она и решает, закреплено ли оно. */
+    @Query("SELECT body FROM messages WHERE chatJid = :chat AND replyId = :stanza AND body IN ('!pin', '!unpin') ORDER BY timestamp DESC, id DESC LIMIT 1")
+    suspend fun lastPin(chat: String, stanza: String): String?
+
+    @Query("SELECT silent FROM messages WHERE id = :id")
+    suspend fun silentOf(id: Long): Boolean?
 
     @Query("UPDATE messages SET pinned = :pinned WHERE id = :id")
     suspend fun setPinned(id: Long, pinned: Boolean)
@@ -295,7 +318,29 @@ private val MIGRATION_11_12 = object : Migration(11, 12) {
     }
 }
 
-@Database(entities = [MessageEntity::class, ChatEntity::class], version = 12, exportSchema = false)
+/** Версия 13: когда прочитали. */
+private val MIGRATION_12_13 = object : Migration(12, 13) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN readAt INTEGER")
+    }
+}
+
+/** Версия 14: запросы от незнакомых и кто на самом деле в контактах. */
+private val MIGRATION_13_14 = object : Migration(13, 14) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE chats ADD COLUMN request INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE chats ADD COLUMN isContact INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
+/** Версия 15: сообщения без звука. */
+private val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN silent INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+@Database(entities = [MessageEntity::class, ChatEntity::class], version = 15, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun messages(): MessageDao
     abstract fun chats(): ChatDao
@@ -303,7 +348,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "yarthorn.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
                 .fallbackToDestructiveMigration()
                 .build()
     }

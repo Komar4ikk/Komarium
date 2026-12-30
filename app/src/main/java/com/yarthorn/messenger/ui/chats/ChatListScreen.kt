@@ -48,6 +48,7 @@ import com.yarthorn.messenger.data.ConnState
 import com.yarthorn.messenger.data.Updates
 import com.yarthorn.messenger.data.XmppClient
 import com.yarthorn.messenger.ui.components.*
+import com.yarthorn.messenger.ui.contacts.RequestsRow
 import com.yarthorn.messenger.ui.groups.JoinGroupDialog
 import com.yarthorn.messenger.ui.i18n.t
 import com.yarthorn.messenger.ui.theme.Tg
@@ -77,8 +78,9 @@ fun ChatsTab(searching: Boolean, onSearching: (Boolean) -> Unit, open: (String) 
         return
     }
 
-    val chats = XmppClient.chats.filter { !it.archived }
-    val archived = XmppClient.chats.filter { it.archived }
+    val requests = XmppClient.chats.count { it.request }
+    val chats = XmppClient.chats.filter { !it.archived && !it.request }
+    val archived = XmppClient.chats.filter { it.archived && !it.request }
     val withFilters = chats.size >= FILTERS_FROM
     if (!withFilters && filter != Filter.ALL) filter = Filter.ALL
     val shown = when (filter) {
@@ -96,11 +98,11 @@ fun ChatsTab(searching: Boolean, onSearching: (Boolean) -> Unit, open: (String) 
             Updates.banner?.let { UpdateBanner(it) }
             Box(Modifier.weight(1f).fillMaxWidth().panel()) {
                 when {
-                    chats.isEmpty() && archived.isEmpty() -> EmptyNote(
+                    chats.isEmpty() && archived.isEmpty() && requests == 0 -> EmptyNote(
                         if (XmppClient.state == ConnState.ONLINE) t("Чатов пока нет.\nНажмите на карандаш внизу") else t("Загрузка контактов…"),
                     )
                     shown.isEmpty() && filter != Filter.ALL -> EmptyNote(if (filter == Filter.UNREAD) t("Всё прочитано") else t("Групп пока нет"))
-                    else -> ChatList(shown, if (filter == Filter.ALL) archived else emptyList(), { open("archive") }, onOpenChat)
+                    else -> ChatList(shown, if (filter == Filter.ALL) archived else emptyList(), if (filter == Filter.ALL) requests else 0, { open("requests") }, { open("archive") }, onOpenChat)
                 }
             }
         }
@@ -139,7 +141,7 @@ private fun SearchPlate(modifier: Modifier, onClick: () -> Unit) {
     val c = Tg.colors
     val online = XmppClient.state == ConnState.ONLINE
     Row(
-        modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(c.surface).clickable(onClick = onClick).padding(horizontal = 17.dp),
+        modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(25.dp)).background(c.card).clickable(onClick = onClick).padding(horizontal = 17.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (online) Glyph(Ico.SEARCH, 20.dp, c.sub) else CircularProgressIndicator(color = c.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
@@ -152,13 +154,13 @@ private fun SearchPlate(modifier: Modifier, onClick: () -> Unit) {
 private fun Chip(text: String, on: Boolean, onClick: () -> Unit) {
     val c = Tg.colors
     Box(
-        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) c.pill else c.surface).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.height(36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) c.pill else c.card).clickable(onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = if (on) c.accent else c.sub, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
-private fun ChatList(chats: List<Chat>, archived: List<Chat>, onArchive: () -> Unit, onOpenChat: (String) -> Unit) {
+private fun ChatList(chats: List<Chat>, archived: List<Chat>, requests: Int, onRequests: () -> Unit, onArchive: () -> Unit, onOpenChat: (String) -> Unit) {
     val listState = rememberLazyListState()
     // скрытый архив: тянем список вниз - появляется; прокрутили дальше - снова прячется
     var reveal by remember { mutableStateOf(false) }
@@ -182,6 +184,7 @@ private fun ChatList(chats: List<Chat>, archived: List<Chat>, onArchive: () -> U
         if (reveal && seen && listState.firstVisibleItemIndex > 0) { reveal = false; seen = false }
     }
     LazyColumn(Modifier.fillMaxSize().nestedScroll(pull), listState, contentPadding = PaddingValues(top = 6.dp, bottom = 84.dp)) {
+        if (requests > 0) item(key = "requests") { RequestsRow(requests, onRequests) }
         if (archived.isNotEmpty() && (!AppSettings.archiveHidden || reveal)) item(key = "archive") {
             ArchiveRow(archived, onArchive) { hide -> AppSettings.updateArchiveHidden(hide); reveal = false }
         }
@@ -221,7 +224,7 @@ private fun ArchiveRow(archived: List<Chat>, onClick: () -> Unit, onSetHidden: (
 /** Архив: те же строки чатов, но только архивные. */
 @Composable
 fun ArchiveScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
-    val list = XmppClient.chats.filter { it.archived }
+    val list = XmppClient.chats.filter { it.archived && !it.request }
     LaunchedEffect(list.isEmpty()) { if (list.isEmpty()) onBack() }
     Column(Modifier.fillMaxSize().background(Tg.colors.base)) {
         TopBar(t("Архив"), onBack)
@@ -322,7 +325,7 @@ internal fun NewChatDialog(onDismiss: () -> Unit, onStarted: (String) -> Unit) {
     var jid by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     fun start() { XmppClient.openChatWith(jid).onSuccess(onStarted).onFailure { error = it.message } }
-    val known = XmppClient.chats.filter { !it.isGroup && it.id != XmppClient.myJid && (jid.isBlank() || it.contact.name.contains(jid, true) || it.id.contains(jid, true)) }
+    val known = XmppClient.chats.filter { !it.isGroup && !it.request && it.id != XmppClient.myJid && (jid.isBlank() || it.contact.name.contains(jid, true) || it.id.contains(jid, true)) }
         .sortedBy { it.contact.name.lowercase() }.take(5)
     AppDialog(t("Новый чат"), onDismiss, buttons = {
         WideButton(t("Начать"), enabled = jid.contains('@')) { start() }

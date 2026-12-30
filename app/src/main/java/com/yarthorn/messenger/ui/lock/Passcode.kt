@@ -140,7 +140,7 @@ private fun DigitKey(digit: String, enabled: Boolean, onClick: () -> Unit) =
 @Composable
 private fun KeyIcon(enabled: Boolean, filled: Boolean, label: String, onClick: () -> Unit, content: @Composable () -> Unit) =
     Box(
-        Modifier.size(KEY_SIZE).clip(CircleShape).background(if (filled) Tg.colors.surface else Color.Transparent).clickable(enabled = enabled, onClick = onClick).semantics { contentDescription = label },
+        Modifier.size(KEY_SIZE).clip(CircleShape).background(if (filled) Tg.colors.card else Color.Transparent).clickable(enabled = enabled, onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { content() }
 

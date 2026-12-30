@@ -163,6 +163,11 @@ object CallManager {
     fun startCall(context: Context, peer: String, video: Boolean = false) {
         scope.launch {
             if (cur != null) return@launch
+            if (peer in com.yarthorn.messenger.data.Blocked) {
+                toast("Вы заблокировали этого человека")
+                return@launch
+            }
+            XmppClient.acceptRequest(peer) // звоним сами - значит, знакомы
             val conn = connection()?.takeIf { it.isAuthenticated }
             if (conn == null) {
                 toast("Нет подключения к серверу")
@@ -273,6 +278,12 @@ object CallManager {
         when (action) {
             "propose" -> {
                 if (fromBare == me) return // это мы звоним с другого устройства
+                if (fromBare in com.yarthorn.messenger.data.Blocked) return
+                // незнакомым звонить нельзя: остаётся пропущенный в запросах, а звонящий об этом не узнает
+                if (XmppClient.chat(fromBare)?.request != false) {
+                    XmppClient.addCallNote(fromBare, "📞 Пропущенный звонок", outgoing = false, missed = true)
+                    return
+                }
                 if (delayedTs != null && System.currentTimeMillis() - delayedTs > 45_000) {
                     XmppClient.addCallNote(fromBare, "📞 Пропущенный звонок", outgoing = false, missed = true)
                     return
