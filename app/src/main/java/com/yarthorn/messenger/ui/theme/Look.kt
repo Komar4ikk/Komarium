@@ -26,7 +26,9 @@ object Look {
 /** Тонкая кромка: у Fluent ровная, у Glass - блик сверху и стеклянный перелив. */
 fun Modifier.edge(shape: Shape, line: Color): Modifier = when (AppSettings.style) {
     "fluent" -> border(1.dp, line, shape)
-    "glass" -> background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.02f))), shape)
+    // в светлой теме линии тёмные: белый блик на белом не виден
+    "glass" -> if (line.red < 0.5f) border(1.5.dp, Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.28f))), shape)
+    else background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.02f))), shape)
         .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.20f))), shape)
     else -> this
 }

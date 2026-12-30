@@ -1,5 +1,14 @@
 package com.yarthorn.messenger.ui.settings
 
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import com.yarthorn.messenger.ui.theme.edge
+import com.yarthorn.messenger.ui.theme.liquidGlass
+import com.yarthorn.messenger.ui.theme.backdropSource
+import com.yarthorn.messenger.ui.theme.rememberBackdrop
 import com.yarthorn.messenger.ui.components.Hint
 import androidx.compose.material3.Slider
 import androidx.compose.foundation.layout.Box
@@ -141,6 +150,7 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             }
             if (AppSettings.style == "glass") {
+                GlassPreview()
                 Hint(t("Размытие"), Modifier.padding(horizontal = 16.dp))
                 Slider(AppSettings.glassBlur, { AppSettings.updateGlass(it, AppSettings.glassTint) }, Modifier.padding(horizontal = 16.dp), valueRange = 0f..24f)
                 Hint(t("Плотность стекла"), Modifier.padding(horizontal = 16.dp))
@@ -230,5 +240,29 @@ private fun ThemeCard(name: String, dark: Boolean?, on: Boolean, modifier: Modif
             }
         }
         Text(name, color = if (on) c.accent else c.sub, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(top = 7.dp, bottom = 2.dp))
+    }
+}
+
+/** Образец стекла на пёстром фоне: ползунки видно сразу. */
+@Composable
+private fun GlassPreview() {
+    val c = Tg.colors
+    val backdrop = rememberBackdrop()
+    val pill = RoundedCornerShape(32.dp)
+    Box(Modifier.fillMaxWidth().padding(12.dp).height(150.dp).clip(RoundedCornerShape(18.dp))) {
+        Box(
+            Modifier.fillMaxSize().backdropSource(backdrop, c.base).drawBehind {
+                val colors = listOf(Color(0xFFFF6B6B), Color(0xFFFFC145), Color(0xFF3DD6A0), Color(0xFF4D9BFF), Color(0xFFB57BFF))
+                val step = size.width / colors.size
+                colors.forEachIndexed { i, color ->
+                    drawCircle(color, step * 0.6f, Offset(step * (i + 0.5f), size.height * if (i % 2 == 0) 0.3f else 0.7f))
+                }
+            },
+            contentAlignment = Alignment.Center,
+        ) { Text("Komarium  Komarium  Komarium", color = c.textPrimary, fontSize = 18.sp, maxLines = 1) }
+        Box(
+            Modifier.align(Alignment.Center).size(230.dp, 68.dp).shadow(10.dp, pill).clip(pill)
+                .liquidGlass(backdrop, c.field, 32.dp).edge(pill, c.divider),
+        )
     }
 }

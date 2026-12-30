@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui
 
+import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.CompositionLocalProvider
 import com.yarthorn.messenger.ui.theme.liquidGlass
 import com.yarthorn.messenger.ui.theme.backdropSource
@@ -83,7 +84,7 @@ private fun BottomTabs(current: Tab, modifier: Modifier = Modifier, backdrop: Ba
     val dock = RoundedCornerShape(32.dp)
     val frame = when (style) {
         "glass" -> modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
-            .clip(dock).then(if (backdrop != null) Modifier.liquidGlass(backdrop, c.field, 32.dp) else Modifier.background(c.field)).edge(dock, c.divider).padding(vertical = 8.dp, horizontal = 6.dp)
+            .shadow(14.dp, dock).clip(dock).then(if (backdrop != null) Modifier.liquidGlass(backdrop, c.field, 32.dp) else Modifier.background(c.field)).edge(dock, c.divider).padding(vertical = 8.dp, horizontal = 6.dp)
         "md3" -> Modifier.fillMaxWidth().background(c.field).navigationBarsPadding().padding(vertical = 12.dp, horizontal = 6.dp)
         else -> Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(vertical = 8.dp, horizontal = 6.dp)
     }
