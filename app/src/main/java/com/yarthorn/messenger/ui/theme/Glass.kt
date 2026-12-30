@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.theme
 
+import androidx.compose.ui.layout.layout
+import com.yarthorn.messenger.data.AppSettings
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -58,13 +60,13 @@ fun Modifier.liquidGlass(backdrop: Backdrop, tint: Color, radius: Dp): Modifier 
         val shift = origin - backdrop.origin
         glass.record { translate(-shift.x, -shift.y) { drawLayer(backdrop.layer) } }
         glass.renderEffect = if (Build.VERSION.SDK_INT >= 33 && lens != null) {
-            lens.effect(size.width, size.height, radius.toPx(), 22.dp.toPx(), 4.dp.toPx()).asComposeRenderEffect()
+            lens.effect(size.width, size.height, radius.toPx(), 22.dp.toPx(), AppSettings.glassBlur.dp.toPx().coerceAtLeast(0.1f)).asComposeRenderEffect()
         } else {
-            val blur = 18.dp.toPx()
+            val blur = (AppSettings.glassBlur + 14f).dp.toPx()
             RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP).asComposeRenderEffect()
         }
         drawLayer(glass)
-        drawRect(tint.copy(alpha = if (Build.VERSION.SDK_INT >= 33) 0.38f else 0.55f))
+        drawRect(tint.copy(alpha = AppSettings.glassTint))
     }
 }
 
@@ -103,4 +105,18 @@ private class Lens {
             RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP),
         )
     }
+}
+
+/** Стекло в чате: что под полем ввода и какой оно высоты. */
+class ChatGlass(val backdrop: Backdrop) {
+    var height by mutableStateOf(0)
+}
+
+val LocalChatGlass = compositionLocalOf<ChatGlass?> { null }
+
+/** Продлевает элемент вниз, под поле ввода, не меняя его место в колонке. */
+fun Modifier.extendDown(px: Int): Modifier = layout { m, c ->
+    val h = c.maxHeight + px
+    val p = m.measure(c.copy(minHeight = h, maxHeight = h))
+    layout(p.width, c.maxHeight) { p.place(0, 0) }
 }

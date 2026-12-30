@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.settings
 
+import com.yarthorn.messenger.ui.components.Hint
+import androidx.compose.material3.Slider
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import android.content.Context
@@ -138,6 +140,23 @@ fun AppearanceScreen(onBack: () -> Unit) {
                     ) { Text(name, color = if (on) Color.White else Tg.colors.textPrimary, fontSize = 13.sp, maxLines = 1) }
                 }
             }
+            if (AppSettings.style == "glass") {
+                Hint(t("Размытие"), Modifier.padding(horizontal = 16.dp))
+                Slider(AppSettings.glassBlur, { AppSettings.updateGlass(it, AppSettings.glassTint) }, Modifier.padding(horizontal = 16.dp), valueRange = 0f..24f)
+                Hint(t("Плотность стекла"), Modifier.padding(horizontal = 16.dp))
+                Slider(AppSettings.glassTint, { AppSettings.updateGlass(AppSettings.glassBlur, it) }, Modifier.padding(horizontal = 16.dp), valueRange = 0.1f..0.85f)
+            }
+            if (AppSettings.md3 && android.os.Build.VERSION.SDK_INT >= 31) {
+                SwitchRow(null, "Material You", AppSettings.materialYou) { AppSettings.updateMaterialYou(it) }
+            }
+            Hint(t("Свой цвет"), Modifier.padding(horizontal = 16.dp))
+            val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(AppSettings.accent.toInt(), it) }
+            Slider(
+                hsv[0],
+                { h -> AppSettings.updateAccent(android.graphics.Color.HSVToColor(floatArrayOf(h, 0.6f, 0.65f)).toLong() and 0xFFFFFFFFL) },
+                Modifier.padding(horizontal = 16.dp),
+                valueRange = 0f..359f,
+            )
             SwitchRow(null, t("Чёрный фон"), AppSettings.amoled, t("В тёмной теме. Бережёт батарею на экранах AMOLED")) { AppSettings.updateAmoled(it) }
         }
         SectionTitle(t("Цвет"))

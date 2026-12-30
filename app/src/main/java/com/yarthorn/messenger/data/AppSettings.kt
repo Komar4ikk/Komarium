@@ -138,6 +138,24 @@ object AppSettings {
         prefs.edit().putString("style", value).apply()
     }
 
+    var glassBlur by mutableStateOf(4f)
+        private set
+    var glassTint by mutableStateOf(0.38f)
+        private set
+    var materialYou by mutableStateOf(false)
+        private set
+
+    fun updateGlass(blur: Float, tint: Float) {
+        glassBlur = blur
+        glassTint = tint
+        prefs.edit().putFloat("glassBlur", blur).putFloat("glassTint", tint).apply()
+    }
+
+    fun updateMaterialYou(on: Boolean) {
+        materialYou = on
+        prefs.edit().putBoolean("materialYou", on).apply()
+    }
+
     /** Чистый чёрный фон в тёмной теме: на AMOLED такие точки не светятся. */
     var amoled by mutableStateOf(false)
         private set
@@ -219,6 +237,9 @@ object AppSettings {
         channelVersion = prefs.getInt("channelVersion", 0)
         darkTheme = if (prefs.contains("dark")) prefs.getBoolean("dark", false) else null
         accent = prefs.getLong("accent", 0L)
+        glassBlur = prefs.getFloat("glassBlur", 4f)
+        glassTint = prefs.getFloat("glassTint", 0.38f)
+        materialYou = prefs.getBoolean("materialYou", false)
         amoled = prefs.getBoolean("amoled", false)
         style = prefs.getString("style", null) ?: if (prefs.getBoolean("md3", false)) "md3" else "classic"
         wallpaper = prefs.getString("wallpaper", "default") ?: "default"

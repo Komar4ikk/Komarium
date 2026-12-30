@@ -1,5 +1,12 @@
 package com.yarthorn.messenger.ui.chat
 
+import androidx.compose.ui.layout.onSizeChanged
+import com.yarthorn.messenger.ui.theme.extendDown
+import com.yarthorn.messenger.ui.theme.liquidGlass
+import com.yarthorn.messenger.ui.theme.backdropSource
+import com.yarthorn.messenger.ui.theme.rememberBackdrop
+import com.yarthorn.messenger.ui.theme.LocalChatGlass
+import com.yarthorn.messenger.ui.theme.ChatGlass
 import com.yarthorn.messenger.ui.theme.edge
 import com.yarthorn.messenger.ui.theme.Look
 import androidx.compose.material.icons.outlined.TextFields
@@ -598,6 +605,10 @@ fun ChatScreen(
     }
     if (showScheduled) ScheduledDialog(chatId) { showScheduled = false }
 
+    val chatBackdrop = rememberBackdrop()
+    val chatGlass = remember(chatBackdrop) { ChatGlass(chatBackdrop) }
+    // в поиске и без поля ввода стекла нет
+    val glass = chatGlass.takeIf { AppSettings.style == "glass" && !searching && !chat.request }
     Box(Modifier.fillMaxSize().background(c.base)) {
     Column(Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
@@ -677,11 +688,13 @@ fun ChatScreen(
         }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(if (glass != null) Modifier.fillMaxSize().extendDown(glass.height).backdropSource(glass.backdrop, c.surface) else Modifier.fillMaxSize()) {
+        if (glass != null) ChatWallpaper(Modifier.matchParentSize())
         LazyColumn(
             state = listState,
             reverseLayout = true,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 12.dp, bottom = 8.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 8.dp + with(LocalDensity.current) { (glass?.height ?: 0).toDp() }),
         ) {
             items(entries, key = { it.key }) { e ->
                 when (e) {
@@ -708,6 +721,7 @@ fun ChatScreen(
                     is Entry.Note -> DatePill(pinNoteText(e.m, e.m.sender ?: chat.contact.name)) { onAction(e.m, MsgAction.GO_TO_REPLIED) }
                 }
             }
+        }
         }
 
         // кнопка «вниз»: видна, если пролистали вверх; счётчик - новые сообщения ниже
@@ -762,6 +776,7 @@ fun ChatScreen(
             onLook = onOpenContact.takeIf { !isGroup },
         ) { newKeys.forEach(KeyWatch::accept) }
         if (noKeys) NoKeysBar { askPlain = true }
+        CompositionLocalProvider(LocalChatGlass provides glass) {
         InputBar(
             value = input,
             onValueChange = { input = it },
@@ -808,6 +823,7 @@ fun ChatScreen(
             onSend = { submit(false) },
             onSendSilent = { submit(true) },
         )
+        }
         }
         }
         }
@@ -1546,10 +1562,16 @@ private fun InputBar(
             .sortedBy { !it.nick.startsWith(q, ignoreCase = true) }
             .take(5)
     }.orEmpty()
+    val glassBar = LocalChatGlass.current
+    val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     Column(
         Modifier
             .fillMaxWidth()
-            .background(c.surface)
+            .then(
+                if (glassBar != null) Modifier.onSizeChanged { glassBar.height = it.height }.clip(barShape)
+                    .liquidGlass(glassBar.backdrop, c.surface, 28.dp).edge(barShape, c.divider)
+                else Modifier.background(c.surface),
+            )
             .navigationBarsPadding()
             .imePadding(),
     ) {

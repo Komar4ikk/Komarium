@@ -123,7 +123,7 @@ val ACCENTS: List<Long> = listOf(0L, 0xFF2A8260, 0xFF7A63C9, 0xFFB4601F, 0xFFB84
 fun buildColors(dark: Boolean, accent: Long): TgColors {
     val base = if (dark) Dark else Light
     // цвет, выбранный в прежнем виде, мог быть и другим - тогда синий
-    if (accent == 0L || accent !in ACCENTS) return base
+    if (accent == 0L || accent == 0L) return base
     val a = Color(accent)
     return if (dark) base.copy(
         accent = lerp(a, Color.White, 0.45f),
@@ -184,7 +184,7 @@ fun styled(dark: Boolean, accent: Long): TgColors {
         "glass" -> if (dark) GlassDark else GlassLight
         else -> return c
     }
-    return if (accent == 0L || accent !in ACCENTS) m
+    return if (accent == 0L || accent == 0L) m
     else c.copy(base = m.base, surface = m.surface, field = m.field, up = m.up, divider = m.divider, bubbleIn = m.bubbleIn)
 }
 
@@ -225,7 +225,11 @@ object Tg {
 
 @Composable
 fun YarthornTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val tg = styled(dark, AppSettings.accent).let { if (AppSettings.amoled) it.black() else it }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val accent = if (AppSettings.materialYou && AppSettings.md3 && android.os.Build.VERSION.SDK_INT >= 31) {
+        context.getColor(android.R.color.system_accent1_600).toLong() and 0xFFFFFFFFL
+    } else AppSettings.accent
+    val tg = styled(dark, accent).let { if (AppSettings.amoled) it.black() else it }
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = tg.accent, onPrimary = if (dark) tg.base else Color.White, background = tg.base, surface = tg.surface, onBackground = tg.textPrimary, onSurface = tg.textPrimary,
         surfaceContainer = tg.up, surfaceContainerHigh = tg.up, surfaceContainerHighest = tg.up, surfaceContainerLow = tg.surface, surfaceTint = Color.Transparent, error = tg.danger,

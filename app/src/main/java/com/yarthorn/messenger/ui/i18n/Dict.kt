@@ -4,6 +4,9 @@ package com.yarthorn.messenger.ui.i18n
 
 /** Английский. */
 internal val EN: Map<String, String> = hashMapOf(
+    "Размытие" to "Blur",
+    "Плотность стекла" to "Glass density",
+    "Свой цвет" to "Custom color",
     "Классика" to "Classic",
     "На базе Yarthorn %s" to "Based on Yarthorn %s",
     "Komarium основан на Yarthorn и распространяется под GPLv3. Код: github.com/Komar4ikk/Komarium" to "Komarium is based on Yarthorn and licensed under GPLv3. Code: github.com/Komar4ikk/Komarium",
@@ -935,6 +938,9 @@ internal val EN: Map<String, String> = hashMapOf(
 
 /** Украинский. */
 internal val UK: Map<String, String> = hashMapOf(
+    "Размытие" to "Розмиття",
+    "Плотность стекла" to "Щільність скла",
+    "Свой цвет" to "Власний колір",
     "Классика" to "Класика",
     "На базе Yarthorn %s" to "На базі Yarthorn %s",
     "Komarium основан на Yarthorn и распространяется под GPLv3. Код: github.com/Komar4ikk/Komarium" to "Komarium заснований на Yarthorn і поширюється під GPLv3. Код: github.com/Komar4ikk/Komarium",
