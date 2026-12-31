@@ -1,5 +1,8 @@
 package com.yarthorn.messenger.ui.theme
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -54,7 +57,7 @@ fun Modifier.backdropSource(backdrop: Backdrop, base: Color): Modifier =
  * Жидкое стекло. Android 13+: размытие и преломление у краёв, 12: только размытие,
  * старее: плотная полупрозрачная панель. Форму задаёт clip до этого модификатора.
  */
-fun Modifier.liquidGlass(backdrop: Backdrop, tint: Color, radius: Dp): Modifier = composed {
+fun Modifier.liquidGlass(backdrop: Backdrop, tint: Color, radius: Dp, tintAlpha: Float? = null, blurDp: Float? = null): Modifier = composed {
     if (Build.VERSION.SDK_INT < 31) return@composed background(tint.copy(alpha = 0.92f))
     val glass = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -63,13 +66,13 @@ fun Modifier.liquidGlass(backdrop: Backdrop, tint: Color, radius: Dp): Modifier 
         val shift = origin - backdrop.origin
         glass.record { translate(-shift.x, -shift.y) { drawLayer(backdrop.layer) } }
         glass.renderEffect = if (Build.VERSION.SDK_INT >= 33 && lens != null) {
-            lens.effect(size.width, size.height, radius.toPx(), 22.dp.toPx(), AppSettings.glassBlur.dp.toPx().coerceAtLeast(0.1f)).asComposeRenderEffect()
+            lens.effect(size.width, size.height, radius.toPx(), 22.dp.toPx(), (blurDp ?: AppSettings.glassBlur).dp.toPx().coerceAtLeast(0.1f)).asComposeRenderEffect()
         } else {
             val blur = (AppSettings.glassBlur + 14f).dp.toPx()
             RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP).asComposeRenderEffect()
         }
         drawLayer(glass)
-        drawRect(tint.copy(alpha = AppSettings.glassTint))
+        drawRect(tint.copy(alpha = tintAlpha ?: AppSettings.glassTint))
     }
 }
 
@@ -163,7 +166,14 @@ fun Modifier.screenBg(color: Color): Modifier = composed {
 }
 
 /** Стеклянная карточка или строка списка; в других стилях обычный цвет. */
-fun Modifier.glassCard(color: Color, radius: Dp): Modifier = composed {
+fun Modifier.glassCard(color: Color, radius: Dp, tintAlpha: Float? = null): Modifier = composed {
     val wall = LocalWall.current ?: return@composed background(color)
-    liquidGlass(wall, color, radius)
+    liquidGlass(wall, color, radius, tintAlpha)
+}
+
+/** Стеклянная капсула под шапкой; в других стилях ничего не меняет. */
+fun Modifier.glassBar(color: Color, line: Color): Modifier = composed {
+    if (LocalWall.current == null) return@composed this
+    val shape = RoundedCornerShape(30.dp)
+    padding(horizontal = 8.dp).clip(shape).glassCard(color, 30.dp).edge(shape, line)
 }

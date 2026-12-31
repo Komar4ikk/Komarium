@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.chat
 
+import com.yarthorn.messenger.ui.theme.glassCard
+import com.yarthorn.messenger.ui.theme.glassBar
 import com.yarthorn.messenger.ui.theme.screenBg
 import androidx.compose.ui.layout.onSizeChanged
 import com.yarthorn.messenger.ui.theme.extendDown
@@ -956,7 +958,7 @@ private fun ChatTopBar(
     val isGroup = groupSubtitle != null
     val c = Tg.colors
     var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().statusBarsPadding().height(66.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().statusBarsPadding().glassBar(Tg.colors.field, Tg.colors.divider).height(66.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconBtn(Ico.LEFT, t("Назад"), onClick = onBack)
         // нажатие на имя или фото - профиль
         Row(Modifier.weight(1f).clip(RoundedCornerShape(23.dp)).clickable(onClick = onOpenContact).padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1072,7 +1074,7 @@ private fun MessageBubble(
     // картинка занимает весь пузырь, поля остаются только у текста вокруг неё
     val media = isImage && !isSticker
     val inset = if (media) Modifier.padding(horizontal = 13.dp) else Modifier
-    val bubbleBg = if (bare) Modifier else Modifier.clip(shape).background(if (out) c.bubbleOut else c.bubbleIn).edge(shape, c.divider)
+    val bubbleBg = if (bare) Modifier else Modifier.clip(shape).glassCard(if (out) c.bubbleOut else c.bubbleIn, Look.bubble, 0.6f).edge(shape, c.divider)
 
     Box(Modifier.fillMaxWidth()) {
     // кружок выбора слева в режиме выделения

@@ -1,5 +1,9 @@
 package com.yarthorn.messenger.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.yarthorn.messenger.ui.theme.screenBg
 import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.CompositionLocalProvider
@@ -89,7 +93,18 @@ private fun BottomTabs(current: Tab, modifier: Modifier = Modifier, backdrop: Ba
         "md3" -> Modifier.fillMaxWidth().background(c.field).navigationBarsPadding().padding(vertical = 12.dp, horizontal = 6.dp)
         else -> Modifier.fillMaxWidth().background(c.base).navigationBarsPadding().padding(vertical = 8.dp, horizontal = 6.dp)
     }
-    Row(frame) {
+    BoxWithConstraints(frame) {
+        if (style == "glass" && backdrop != null) {
+            // стеклянная капля переезжает под выбранную вкладку
+            val cell = maxWidth / Tab.entries.size
+            val x by animateDpAsState(cell * current.ordinal + (cell - 68.dp) / 2, spring(dampingRatio = 0.65f, stiffness = 300f), label = "drop")
+            val drop = RoundedCornerShape(18.dp)
+            Box(
+                Modifier.offset(x = x, y = (-2).dp).size(68.dp, 36.dp).clip(drop)
+                    .liquidGlass(backdrop, Color.White, 18.dp, tintAlpha = 0.16f, blurDp = 1f).edge(drop, c.divider),
+            )
+        }
+        Row(Modifier.fillMaxWidth()) {
         Tab.entries.forEach { tab ->
             val on = tab == current
             Column(
@@ -99,7 +114,7 @@ private fun BottomTabs(current: Tab, modifier: Modifier = Modifier, backdrop: Ba
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box {
-                    Box(Modifier.size(60.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on && style != "fluent") c.pill else Color.Transparent), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(60.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on && style != "fluent" && style != "glass") c.pill else Color.Transparent), contentAlignment = Alignment.Center) {
                         Glyph(tab.ico, 22.dp, if (on) c.accent else c.sub)
                         if (on && style == "fluent") Box(Modifier.align(Alignment.BottomCenter).size(18.dp, 3.dp).background(c.accent, RoundedCornerShape(2.dp)))
                     }
@@ -111,5 +126,6 @@ private fun BottomTabs(current: Tab, modifier: Modifier = Modifier, backdrop: Ba
                 )
             }
         }
+    }
     }
 }

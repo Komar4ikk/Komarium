@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui.components
 
+import com.yarthorn.messenger.ui.theme.glassBar
 import com.yarthorn.messenger.ui.theme.screenBg
 import com.yarthorn.messenger.ui.theme.glassCard
 import com.yarthorn.messenger.ui.theme.edge
@@ -150,15 +151,15 @@ fun IconBtn(ico: Ico, label: String, modifier: Modifier = Modifier, tint: Color 
 /** Круглая кнопка с заливкой: микрофон, отправить, действия со звонком. */
 @Composable
 fun RoundBtn(ico: Ico, label: String, size: Dp = 48.dp, fill: Color = Tg.colors.pill, tint: Color = Tg.colors.accent, slash: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Box(modifier.size(size).clip(CircleShape).background(fill).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(CircleShape).glassCard(fill, size / 2, 0.55f).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Glyph(ico, size * 0.44f, tint, slash = slash)
     }
 
 /** Плавающая кнопка внизу справа. */
 @Composable
 fun Fab(ico: Ico, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    androidx.compose.material3.Surface(onClick = onClick, shape = RoundedCornerShape(19.dp), color = Tg.colors.button, shadowElevation = 4.dp, modifier = modifier.size(58.dp).semantics { contentDescription = label }) {
-        Box(contentAlignment = Alignment.Center) { Glyph(ico, 24.dp, Color.White) }
+    androidx.compose.material3.Surface(onClick = onClick, shape = RoundedCornerShape(19.dp), color = if (AppSettings.style == "glass") Color.Transparent else Tg.colors.button, shadowElevation = if (AppSettings.style == "glass") 0.dp else 4.dp, modifier = modifier.size(58.dp).semantics { contentDescription = label }) {
+        Box((if (AppSettings.style == "glass") Modifier.glassCard(Tg.colors.button, 19.dp, 0.6f) else Modifier), contentAlignment = Alignment.Center) { Glyph(ico, 24.dp, Color.White) }
     }
 
 /** Шапка экрана: назад, название, действия справа. */
@@ -166,7 +167,7 @@ fun Fab(ico: Ico, label: String, modifier: Modifier = Modifier, onClick: () -> U
 fun TopBar(title: String, onBack: (() -> Unit)?, sub: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val c = Tg.colors
     Row(
-        Modifier.fillMaxWidth().statusBarsPadding().height(62.dp).padding(horizontal = 6.dp),
+        Modifier.fillMaxWidth().statusBarsPadding().glassBar(c.field, c.divider).height(62.dp).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) IconBtn(Ico.LEFT, t("Назад"), onClick = onBack) else Spacer(Modifier.width(14.dp))
@@ -439,7 +440,11 @@ fun MenuItem(ico: Ico?, title: String, color: Color = Tg.colors.textPrimary, sla
 /** Поиск в строке: круглое поле на сером фоне. */
 @Composable
 fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String = t("Поиск")) =
-    Field(value, onChange, hint, modifier, Ico.SEARCH, round = 25.dp, fill = Tg.colors.card) {
+    Field(
+        value, onChange, hint,
+        if (AppSettings.style == "glass") modifier.clip(RoundedCornerShape(25.dp)).glassCard(Tg.colors.field, 25.dp) else modifier,
+        Ico.SEARCH, round = 25.dp, fill = if (AppSettings.style == "glass") Color.Transparent else Tg.colors.card,
+    ) {
         if (value.isNotEmpty()) IconBtn(Ico.CLOSE, t("Очистить"), tint = Tg.colors.sub, size = 40.dp, icon = 18.dp) { onChange("") }
     }
 
