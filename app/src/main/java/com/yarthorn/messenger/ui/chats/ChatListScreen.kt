@@ -1,5 +1,7 @@
 package com.yarthorn.messenger.ui.chats
 
+import com.yarthorn.messenger.ui.theme.screenBg
+import com.yarthorn.messenger.ui.theme.glassCard
 import com.yarthorn.messenger.ui.theme.LocalDockInset
 import com.yarthorn.messenger.ui.theme.edge
 import com.yarthorn.messenger.ui.theme.Look
@@ -74,7 +76,7 @@ fun ChatsTab(searching: Boolean, onSearching: (Boolean) -> Unit, open: (String) 
     BackHandler(enabled = searching) { closeSearch() }
 
     if (searching) {
-        Column(Modifier.fillMaxSize().background(c.base)) {
+        Column(Modifier.fillMaxSize().screenBg(c.base)) {
             SearchTopBar(query, { query = it }) { closeSearch() }
             SearchResults(query, Modifier.weight(1f).panel(), onOpenChat, onOpenMessage)
         }
@@ -229,7 +231,7 @@ private fun ArchiveRow(archived: List<Chat>, onClick: () -> Unit, onSetHidden: (
 fun ArchiveScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit) {
     val list = XmppClient.chats.filter { it.archived && !it.request }
     LaunchedEffect(list.isEmpty()) { if (list.isEmpty()) onBack() }
-    Column(Modifier.fillMaxSize().background(Tg.colors.base)) {
+    Column(Modifier.fillMaxSize().screenBg(Tg.colors.base)) {
         TopBar(t("Архив"), onBack)
         LazyColumn(Modifier.weight(1f).fillMaxWidth().panel(), contentPadding = PaddingValues(top = 6.dp, bottom = 24.dp)) {
             items(list, key = { it.id }) { chat -> ChatRow(chat) { onOpenChat(chat.id) } }
@@ -248,7 +250,7 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
     val loud = chat.unread > 0 && !chat.muted
     Box {
         val shape = RoundedCornerShape(Look.card)
-        val frame = if (Look.rows) Modifier.padding(horizontal = 10.dp, vertical = 3.dp).clip(shape).background(c.field).edge(shape, c.divider) else Modifier
+        val frame = if (Look.rows) Modifier.padding(horizontal = 10.dp, vertical = 3.dp).clip(shape).glassCard(c.field, Look.card).edge(shape, c.divider) else Modifier
         Row(
             frame.fillMaxWidth()
                 .combinedClickable(onClick = onClick, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })

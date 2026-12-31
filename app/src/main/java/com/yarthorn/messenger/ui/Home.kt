@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui
 
+import com.yarthorn.messenger.ui.theme.screenBg
 import androidx.compose.ui.draw.shadow
 import androidx.compose.runtime.CompositionLocalProvider
 import com.yarthorn.messenger.ui.theme.liquidGlass
@@ -56,7 +57,7 @@ fun HomeScreen(open: (route: String) -> Unit, onOpenChat: (String) -> Unit, onOp
     val glass = AppSettings.style == "glass" && !searching
     val backdrop = rememberBackdrop()
     val inset = if (glass) 90.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
-    Box(Modifier.fillMaxSize().background(c.base)) {
+    Box(Modifier.fillMaxSize().screenBg(c.base)) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).then(if (glass) Modifier.backdropSource(backdrop, c.base) else Modifier)) {
             CompositionLocalProvider(LocalDockInset provides inset) {

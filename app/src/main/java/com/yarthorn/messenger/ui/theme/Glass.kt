@@ -1,5 +1,8 @@
 package com.yarthorn.messenger.ui.theme
 
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.layout
 import com.yarthorn.messenger.data.AppSettings
 import android.graphics.RenderEffect
@@ -45,7 +48,7 @@ fun Modifier.backdropSource(backdrop: Backdrop, base: Color): Modifier =
             backdrop.layer.record { this@drawWithContent.drawContent() }
             drawLayer(backdrop.layer)
         }
-        .background(base)
+        .screenBg(base)
 
 /**
  * Жидкое стекло. Android 13+: размытие и преломление у краёв, 12: только размытие,
@@ -119,4 +122,48 @@ fun Modifier.extendDown(px: Int): Modifier = layout { m, c ->
     val h = c.maxHeight + px
     val p = m.measure(c.copy(minHeight = h, maxHeight = h))
     layout(p.width, c.maxHeight) { p.place(0, 0) }
+}
+
+/** Общие «обои» стиля Glass: цветные круги, которые видно сквозь любое стекло. */
+val LocalWall = compositionLocalOf<Backdrop?> { null }
+
+@Composable
+fun GlassWall(base: Color, dark: Boolean, content: @Composable () -> Unit) {
+    if (AppSettings.style != "glass") {
+        content()
+        return
+    }
+    val wall = rememberBackdrop()
+    val alpha = if (dark) 0.55f else 0.45f
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            wall.layer.record {
+                drawRect(base)
+                val w = size.width
+                val h = size.height
+                listOf(
+                    Triple(Color(0xFF4D9BFF), Offset(w * 0.12f, h * 0.10f), w * 0.34f),
+                    Triple(Color(0xFFB57BFF), Offset(w * 0.95f, h * 0.30f), w * 0.30f),
+                    Triple(Color(0xFF3DD6A0), Offset(w * 0.20f, h * 0.55f), w * 0.26f),
+                    Triple(Color(0xFFFF6B6B), Offset(w * 0.85f, h * 0.72f), w * 0.28f),
+                    Triple(Color(0xFFFFC145), Offset(w * 0.18f, h * 0.94f), w * 0.30f),
+                ).forEach { (color, at, r) -> drawCircle(color.copy(alpha = alpha), r, at) }
+            }
+            drawLayer(wall.layer)
+        },
+    ) { CompositionLocalProvider(LocalWall provides wall, content = content) }
+}
+
+/** Фон экрана: в стиле Glass это кусок общих обоев, иначе ровный цвет. */
+fun Modifier.screenBg(color: Color): Modifier = composed {
+    val wall = LocalWall.current ?: return@composed background(color)
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    onGloballyPositioned { origin = it.positionInRoot() }
+        .drawBehind { clipRect { translate(-origin.x, -origin.y) { drawLayer(wall.layer) } } }
+}
+
+/** Стеклянная карточка или строка списка; в других стилях обычный цвет. */
+fun Modifier.glassCard(color: Color, radius: Dp): Modifier = composed {
+    val wall = LocalWall.current ?: return@composed background(color)
+    liquidGlass(wall, color, radius)
 }

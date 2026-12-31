@@ -1,5 +1,6 @@
 package com.yarthorn.messenger.ui.chat
 
+import com.yarthorn.messenger.ui.theme.screenBg
 import androidx.compose.ui.layout.onSizeChanged
 import com.yarthorn.messenger.ui.theme.extendDown
 import com.yarthorn.messenger.ui.theme.liquidGlass
@@ -609,7 +610,7 @@ fun ChatScreen(
     val chatGlass = remember(chatBackdrop) { ChatGlass(chatBackdrop) }
     // в поиске и без поля ввода стекла нет
     val glass = chatGlass.takeIf { AppSettings.style == "glass" && !searching && !chat.request }
-    Box(Modifier.fillMaxSize().background(c.base)) {
+    Box(Modifier.fillMaxSize().screenBg(c.base)) {
     Column(Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
             val chosen = messages.filter { it.id in selected }
@@ -646,7 +647,7 @@ fun ChatScreen(
         }
 
         Box(Modifier.weight(1f).fillMaxWidth().panel()) {
-        ChatWallpaper(Modifier.matchParentSize())
+        if (AppSettings.style != "glass" || AppSettings.wallpaper == "image") ChatWallpaper(Modifier.matchParentSize())
         Column(Modifier.fillMaxSize()) {
         // играет голосовое - плеер под шапкой
         val playingMsg = Playback.currentId?.let { id -> messages.firstOrNull { it.id == id && it.file?.isAudio == true } }
@@ -689,7 +690,7 @@ fun ChatScreen(
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
         Box(if (glass != null) Modifier.fillMaxSize().extendDown(glass.height).backdropSource(glass.backdrop, c.surface) else Modifier.fillMaxSize()) {
-        if (glass != null) ChatWallpaper(Modifier.matchParentSize())
+        if (glass != null && (AppSettings.style != "glass" || AppSettings.wallpaper == "image")) ChatWallpaper(Modifier.matchParentSize())
         LazyColumn(
             state = listState,
             reverseLayout = true,

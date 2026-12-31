@@ -234,5 +234,5 @@ fun YarthornTheme(dark: Boolean, content: @Composable () -> Unit) {
         primary = tg.accent, onPrimary = if (dark) tg.base else Color.White, background = tg.base, surface = tg.surface, onBackground = tg.textPrimary, onSurface = tg.textPrimary,
         surfaceContainer = tg.up, surfaceContainerHigh = tg.up, surfaceContainerHighest = tg.up, surfaceContainerLow = tg.surface, surfaceTint = Color.Transparent, error = tg.danger,
     )
-    CompositionLocalProvider(LocalTgColors provides tg) { MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content) }
+    CompositionLocalProvider(LocalTgColors provides tg) { MaterialTheme(colorScheme = scheme, typography = AppTypography) { GlassWall(tg.base, dark, content) } }
 }
