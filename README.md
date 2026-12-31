@@ -1,6 +1,6 @@
 # Komarium
 
-An XMPP messenger for Android with several looks to choose from. Komarium is an unofficial fork of [Yarthorn](https://github.com/yarthorn/android).
+An XMPP messenger for Android with four looks, including real liquid glass. Komarium is an unofficial fork of [Yarthorn](https://github.com/yarthorn/android).
 
 **[Download the latest APK](../../releases/latest)**
 
@@ -11,11 +11,17 @@ No phone number needed: use an account on any XMPP server and write to people on
 Pick one in Settings → Appearance.
 
 - **Classic:** the original Yarthorn look.
-- **MD3:** large colorful settings tiles, chats as cards, round bubbles.
+- **MD3:** large colorful settings tiles, chats as cards, round bubbles. Material You colors on Android 12+.
 - **Fluent:** small corners, thin borders, a blue accent.
-- **Glass:** glossy edges and a floating tab bar. An early version without real blur or refraction.
+- **Glass:** glass cards, message bubbles and headers over a colorful background, with a glass drop that slides between tabs. Blur and density are adjustable.
 
-Light and dark themes, and pure black for AMOLED screens.
+| Android version | What Glass does |
+| --- | --- |
+| 13 and newer | blur and refraction |
+| 12 | blur |
+| 8 to 11 | translucent panels |
+
+Every style has light and dark themes, pure black for AMOLED screens and a custom accent color.
 
 ## Features from Yarthorn
 
@@ -43,4 +49,4 @@ You need JDK 17 and Android SDK 35.
 
 ## Credits and license
 
-Komarium 1.1.0 is based on Yarthorn 1.2.1. Changes started in December 2026, see the commit history. Licensed under [GPLv3](LICENSE).
+Komarium 1.2.0 is based on Yarthorn 1.2.1. Changes started in December 2026, see the commit history. Licensed under [GPLv3](LICENSE).
